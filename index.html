@@ -2046,14 +2046,16 @@ function buildPremiumArtHTML(prize1Src, prize2Src) {
     : Array.from({length: totalNums}, (_,i) => String(i+1).padStart(2, '0'));
 
   const rows = Math.max(1, Math.ceil(allNums.length / 10));
-  const cellHeight = rows <= 10 ? 29 : (rows <= 12 ? 25 : Math.max(17, Math.floor((318 - (rows - 1) * 2) / rows)));
-  const cellFontSize = rows <= 10 ? 13.5 : (rows <= 12 ? 12.5 : 10);
+  const gridGap = rows <= 12 ? 3 : 2;
+  const availableForGrid = 435;
+  const cellHeight = Math.min(40, Math.max(18, Math.floor((availableForGrid - (rows - 1) * gridGap) / rows)));
+  const cellFontSize = cellHeight >= 37 ? 19.5 : (cellHeight >= 31 ? 17.5 : (cellHeight >= 25 ? 14 : 11));
 
   const gridCells = allNums.map(num => {
     const s = numbers[num]?.status || 'available';
-    let bg = '#ffffff', color = '#0a1c0e', textDec = 'none';
+    let bg = '#ffffff', color = '#061c0b', textDec = 'none';
     if (s === 'sold') {
-      bg = '#dc2626';
+      bg = '#991b1b';
       color = '#ffffff';
       textDec = 'line-through';
     } else if (s === 'reserved') {
@@ -2061,7 +2063,7 @@ function buildPremiumArtHTML(prize1Src, prize2Src) {
       color = '#ffffff';
     }
     const formattedNum = String(parseInt(num, 10)).padStart(2, '0');
-    return `<div style="display:flex;align-items:center;justify-content:center;height:${cellHeight}px;background:${bg};color:${color};font-size:${cellFontSize}px;font-weight:800;font-family:'Sora',system-ui,sans-serif;border-radius:3px;line-height:1;text-decoration:${textDec};white-space:nowrap;letter-spacing:-0.4px">${formattedNum}</div>`;
+    return `<div style="display:flex;align-items:center;justify-content:center;height:${cellHeight}px;background:${bg};color:${color};font-size:${cellFontSize}px;font-weight:900;font-family:'Sora',system-ui,sans-serif;font-variant-numeric:tabular-nums;border-radius:3px;line-height:1;text-decoration:${textDec};white-space:nowrap;letter-spacing:-0.6px">${formattedNum}</div>`;
   }).join('');
 
   return `<div style="width:540px;height:960px;background:linear-gradient(155deg,#b50707 0%,#8f0000 36%,#a30202 68%,#c70c0c 100%);position:relative;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;font-family:'Sora',system-ui,sans-serif;-webkit-font-smoothing:antialiased">
@@ -2094,21 +2096,21 @@ function buildPremiumArtHTML(prize1Src, prize2Src) {
     </svg>
 
     <!-- CABEÇALHO / TÍTULO -->
-    <div style="position:relative;z-index:5;padding:24px 24px 0;text-align:center">
+    <div style="position:relative;z-index:5;padding:16px 24px 0;text-align:center">
       <div style="display:inline-block;position:relative">
         <!-- 3 risquinhos topo esquerdo -->
-        <svg viewBox="0 0 42 42" width="38" height="38" style="position:absolute;top:-14px;left:-44px;pointer-events:none">
+        <svg viewBox="0 0 42 42" width="36" height="36" style="position:absolute;top:-12px;left:-42px;pointer-events:none">
           <line x1="28" y1="6" x2="32" y2="20" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
           <line x1="12" y1="14" x2="24" y2="26" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
           <line x1="4" y1="30" x2="18" y2="33" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
         </svg>
-        <div style="font-family:'Pacifico',cursive;font-size:40px;font-weight:400;color:#ffffff;line-height:1.15;text-shadow:0 3px 10px rgba(60,0,0,0.3)">
+        <div style="font-family:'Pacifico',cursive;font-size:38px;font-weight:400;color:#ffffff;line-height:1.15;text-shadow:0 3px 10px rgba(60,0,0,0.3)">
           Rifa especial
         </div>
-        <div style="font-family:'Pacifico',cursive;font-size:40px;font-weight:400;color:#ffffff;line-height:1.18;text-shadow:0 3px 10px rgba(60,0,0,0.3);display:inline-block;position:relative">
+        <div style="font-family:'Pacifico',cursive;font-size:38px;font-weight:400;color:#ffffff;line-height:1.15;text-shadow:0 3px 10px rgba(60,0,0,0.3);display:inline-block;position:relative">
           Fim de ano
           <!-- 2 risquinhos direita inferior -->
-          <svg viewBox="0 0 36 30" width="32" height="26" style="position:absolute;bottom:2px;right:-36px;pointer-events:none">
+          <svg viewBox="0 0 36 30" width="30" height="24" style="position:absolute;bottom:2px;right:-34px;pointer-events:none">
             <line x1="4" y1="14" x2="26" y2="7" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
             <line x1="8" y1="24" x2="26" y2="23" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
           </svg>
@@ -2117,48 +2119,48 @@ function buildPremiumArtHTML(prize1Src, prize2Src) {
     </div>
 
     <!-- VITRINE DOS 2 PRÊMIOS -->
-    <div style="position:relative;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 44px 0">
+    <div style="position:relative;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:12px 36px 0">
       <div style="text-align:center">
-        <div style="width:100%;height:192px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
+        <div style="width:100%;height:178px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
           <img src="${p1Url}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;display:block" />
         </div>
-        <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.3;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
+        <div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
           1° Prêmio: jogo de taças<br>com borda dourada 340ml
         </div>
       </div>
 
       <div style="text-align:center">
-        <div style="width:100%;height:192px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
+        <div style="width:100%;height:178px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
           <img src="${p2Url}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;display:block" />
         </div>
-        <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.3;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
+        <div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
           2° Prêmio : Assadeira de<br>vidro Marinex 1,3Litros
         </div>
       </div>
     </div>
 
     <!-- GRADE DE NÚMEROS (01 A 120) -->
-    <div style="position:relative;z-index:5;margin:14px 18px 0">
-      <div style="background:#082b12;border-radius:10px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,0.35)">
-        <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#082b12">
+    <div style="position:relative;z-index:5;margin:10px 14px 0">
+      <div style="background:#06240e;border-radius:10px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,0.35)">
+        <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:${gridGap}px;background:#06240e">
           ${gridCells}
         </div>
       </div>
 
       <!-- Micro-legenda discreta e contador de disponíveis -->
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 6px 0;color:rgba(255,255,255,0.9);font-size:9px;font-weight:700">
-        <div style="display:flex;gap:10px;align-items:center">
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#ffffff;border-radius:2px;border:1px solid #082b12"></span>Livre</span>
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#dc2626;border-radius:2px;border:1px solid rgba(255,255,255,0.6)"></span>Vendido</span>
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#f59e0b;border-radius:2px;border:1px solid rgba(255,255,255,0.6)"></span>Reservado</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 0;color:rgba(255,255,255,0.94);font-size:10.5px;font-weight:700">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:#ffffff;border-radius:2px;border:1px solid #06240e"></span>Livre</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:#991b1b;border-radius:2px;border:1px solid rgba(255,255,255,0.65)"></span>Vendido</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:2px;border:1px solid rgba(255,255,255,0.65)"></span>Reservado</span>
         </div>
         <div>${occupied}/${allNums.length} cotas (${st.avail} disponíveis)</div>
       </div>
     </div>
 
     <!-- RODAPÉ: FRASE + PREÇO + PIX -->
-    <div style="position:relative;z-index:5;margin-top:auto;padding:0 24px 20px">
-      <div style="font-family:'Great Vibes',cursive;font-size:21px;color:#ffffff;text-align:center;line-height:1.15;margin-bottom:10px;text-shadow:0 2px 6px rgba(0,0,0,0.3)">
+    <div style="position:relative;z-index:5;margin-top:auto;padding:0 24px 16px">
+      <div style="font-family:'Great Vibes',cursive;font-size:28px;color:#ffffff;text-align:center;line-height:1.15;margin-bottom:6px;text-shadow:0 2px 6px rgba(0,0,0,0.4)">
         ${footerMotto}
       </div>
 
