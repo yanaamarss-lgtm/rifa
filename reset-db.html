@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RifaPro — Reset do Banco de Dados</title>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, getDocs, writeBatch, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBXTdgh-ZYf5jdoz3TFWtXX8q63kSuO0eQ",
+  authDomain: "sistema-rifas-a7a5d.firebaseapp.com",
+  projectId: "sistema-rifas-a7a5d",
+  storageBucket: "sistema-rifas-a7a5d.firebasestorage.app",
+  messagingSenderId: "515902871683",
+  appId: "1:515902871683:web:91f2db16752c1d954e63b6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const COLLECTIONS = ['users','sales','numbers','config'];
+
+async function deleteCollection(colName) {
+  const snap = await getDocs(collection(db, colName));
+  if (snap.empty) return 0;
+  const batch = writeBatch(db);
+  snap.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+  return snap.size;
+}
+
+window.doReset = async function() {
+  const code = document.getElementById('resetCode').value;
+  if (code !== 'RESETAR_TUDO_2024') {
+    setStatus('❌ Código incorreto!', 'red'); return;
+  }
+  const btn = document.getElementById('resetBtn');
+  btn.disabled = true;
+  setStatus('⏳ Apagando dados...', '#f0c040');
+  let total = 0;
+  for (const col of COLLECTIONS) {
+    setStatus(`⏳ Limpando "${col}"...`, '#f0c040');
+    const n = await deleteCollection(col);
+    total += n;
+    setStatus(`✅ "${col}" limpo (${n} docs)`, '#22c55e');
+    await new Promise(r => setTimeout(r, 500));
+  }
+  setStatus(`🎉 Pronto! ${total} registros apagados. Banco zerado!`, '#22c55e');
+  document.getElementById('nextStep').style.display = 'block';
+};
+
+function setStatus(msg, color) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.style.color = color;
+}
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #080810;
+    color: #eeeef8;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #0f0f1a;
+    border: 1px solid #323248;
+    border-radius: 20px;
+    padding: 40px 36px;
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 48px rgba(0,0,0,.7);
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #e53e3e, #d4a017, #e53e3e);
+    border-radius: 20px 20px 0 0;
+  }
+  h1 { font-size: 22px; font-weight: 900; color: #fc8181; margin-bottom: 8px; }
+  .warn {
+    background: rgba(229,62,62,.08);
+    border: 1px solid rgba(229,62,62,.4);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13px;
+    color: #fc8181;
+    margin: 20px 0;
+    line-height: 1.6;
+    text-align: left;
+  }
+  label { display: block; font-size: 11px; color: #8888a8; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; text-align: left; }
+  input {
+    width: 100%;
+    background: #161622;
+    border: 1px solid #323248;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #eeeef8;
+    font-size: 14px;
+    font-family: monospace;
+    outline: none;
+    margin-bottom: 16px;
+    transition: .2s;
+  }
+  input:focus { border-color: #e53e3e; }
+  .hint { font-size: 12px; color: #4a4a68; margin-bottom: 20px; text-align: left; }
+  .hint b { color: #f5c842; font-family: monospace; }
+  button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #c53030, #e53e3e);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: .3px;
+    transition: .2s;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  #statusMsg { margin-top: 20px; font-size: 14px; font-weight: 700; min-height: 24px; }
+  #nextStep { display: none; margin-top: 24px; padding: 16px; background: rgba(22,163,74,.1); border: 1px solid rgba(22,163,74,.3); border-radius: 12px; }
+  #nextStep h3 { color: #22c55e; font-size: 15px; margin-bottom: 8px; }
+  #nextStep p { font-size: 13px; color: #8888a8; line-height: 1.6; }
+  #nextStep a { color: #f5c842; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div style="font-size:48px;margin-bottom:12px">🗑️</div>
+  <h1>⚠️ Hard Reset — Banco de Dados</h1>
+  <p style="font-size:13px;color:#8888a8;margin-top:6px">Esta ação apaga <b style="color:#fc8181">TODOS</b> os usuários, vendas, números e configurações permanentemente.</p>
+
+  <div class="warn">
+    📋 <b>O que será apagado:</b><br>
+    • Todos os usuários (admins e vendedores)<br>
+    • Todas as vendas e compradores<br>
+    • Todos os números da rifa<br>
+    • Todas as configurações salvas<br><br>
+    Após o reset, você poderá criar uma nova conta de Admin usando o <b>Código de Convite</b> no cadastro.
+  </div>
+
+  <label>Código de confirmação</label>
+  <input type="text" id="resetCode" placeholder="Digite o código de segurança" autocomplete="off">
+  <p class="hint">Digite exatamente: <b>RESETAR_TUDO_2024</b></p>
+
+  <button id="resetBtn" onclick="doReset()">🗑️ APAGAR TUDO E RESETAR</button>
+  <div id="statusMsg"></div>
+
+  <div id="nextStep">
+    <h3>✅ Banco zerado com sucesso!</h3>
+    <p>
+      Agora acesse o sistema e crie sua conta de <b style="color:#f5c842">Administrador</b>:<br><br>
+      1. Vá para <a href="index.html">index.html</a><br>
+      2. Clique em "Criar conta"<br>
+      3. Preencha seus dados<br>
+      4. No campo <b style="color:#f5c842">"Código de Convite"</b>, digite sua chave mestre<br>
+      5. Pronto! Você será redirecionado ao Painel Admin
+    </p>
+  </div>
+</div>
+<p style="text-align:center;font-size:11px;color:rgba(255,255,255,.22);margin-top:20px;line-height:1.7;letter-spacing:.3px;padding-bottom:20px">
+  Código produzido por <strong style="color:rgba(255,255,255,.35);font-weight:700">Yan Marssico</strong><br>
+  Solicite o uso pelo <a href="https://github.com/YanMarssico" target="_blank" rel="noopener" style="color:rgba(255,255,255,.3);text-decoration:none;font-weight:700" onmouseover="this.style.color='rgba(255,255,255,.55)'" onmouseout="this.style.color='rgba(255,255,255,.3)'">GitHub →</a>
+</p>
+</body>
+</html>

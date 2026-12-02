@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Rifa Dia das Crianças — Cesta de Guloseimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    font-family: 'Sora', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<!--
+  RIFAPRO — ARTE OFICIAL: RIFA DIA DAS CRIANÇAS
+  Formato: 540x960px — Proporção Oficial Stories (9:16)
+-->
+<div id="arteRifaContainer" style="
+  width: 540px;
+  height: 960px;
+  background: #fcf9f5;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  font-family: 'Sora', system-ui, -apple-system, sans-serif;
+">
+
+  <!-- TOPO: IMAGEM HERO (Arte original com título e cesta) -->
+  <div style="position: relative; width: 100%; height: 320px; overflow: hidden; flex-shrink: 0; background: #fff;">
+    <img src="topo_cesta.jpg" alt="Rifa Dia das Crianças" style="width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;" />
+    <!-- Gradiente suave na transição inferior -->
+    <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 30px; background: linear-gradient(to bottom, transparent, rgba(252,249,245,0.9) 80%, #fcf9f5 100%); pointer-events: none;"></div>
+  </div>
+
+  <!-- CONTEÚDO DINÂMICO INFERIOR -->
+  <div style="display: flex; flex-direction: column; flex: 1; padding: 0 14px; position: relative; z-index: 5;">
+
+    <!-- 3 CARDS DE INFORMAÇÕES -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-top: -2px; margin-bottom: 6px;">
+      
+      <!-- Card 1: Valor -->
+      <div style="background: #ffffff; border: 1.5px solid #f8bbd0; border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 5px rgba(233,30,99,0.06);">
+        <span style="font-size: 20px; line-height: 1;">🎟️</span>
+        <div style="line-height: 1.1;">
+          <div style="font-size: 8px; font-weight: 800; color: #0d2240; text-transform: uppercase; letter-spacing: 0.4px;">CADA NÚMERO</div>
+          <div style="font-size: 15px; font-weight: 900; color: #e91e63; margin-top: 1px;">R$ {{VALOR}}</div>
+        </div>
+      </div>
+
+      <!-- Card 2: Quantidade -->
+      <div style="background: #ffffff; border: 1.5px solid #c5d5f5; border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 5px rgba(13,34,64,0.05);">
+        <span style="font-size: 20px; line-height: 1;">🎫</span>
+        <div style="line-height: 1.1;">
+          <div style="font-size: 8px; font-weight: 800; color: #0d2240; text-transform: uppercase; letter-spacing: 0.4px;">{{TOTAL}} NÚMEROS</div>
+          <div style="font-size: 13px; font-weight: 900; color: #0d2240; margin-top: 1px;">DE 01 A {{TOTAL}}</div>
+        </div>
+      </div>
+
+      <!-- Card 3: Sorteio -->
+      <div style="background: #ffffff; border: 1.5px solid #f8bbd0; border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 5px rgba(233,30,99,0.06);">
+        <span style="font-size: 20px; line-height: 1;">📅</span>
+        <div style="line-height: 1.1;">
+          <div style="font-size: 8px; font-weight: 800; color: #0d2240; text-transform: uppercase; letter-spacing: 0.4px;">SORTEIO</div>
+          <div style="font-size: 15px; font-weight: 900; color: #e91e63; margin-top: 1px;">{{SORTEIO}}</div>
+          <div style="font-size: 7px; font-weight: 700; color: #0d2240; opacity: 0.7;">(PREVISÃO)</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BARRA DO PIX & CALL TO ACTION -->
+    <div style="background: #ffffff; border: 1.5px solid #fce4ec; border-radius: 10px; padding: 6px 12px; margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+      
+      <!-- Logo Pix -->
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <svg width="24" height="24" viewBox="0 0 512 512" fill="#d81b60">
+          <path d="M242.3 8.3L135.2 115.4c-9.4 9.4-9.4 24.6 0 33.9l107.1 107.1c9.4 9.4 24.6 9.4 33.9 0l107.1-107.1c9.4-9.4 9.4-24.6 0-33.9L276.2 8.3c-9.4-9.4-24.5-9.4-33.9 0z"/>
+          <path d="M8.3 242.3l107.1-107.1c9.4-9.4 24.6-9.4 33.9 0l107.1 107.1c9.4 9.4 9.4 24.6 0 33.9L149.3 383.3c-9.4 9.4-24.6 9.4-33.9 0L8.3 276.2c-9.4-9.4-9.4-24.5 0-33.9z"/>
+          <path d="M269.7 503.7l107.1-107.1c9.4-9.4 9.4-24.6 0-33.9L269.7 255.6c-9.4-9.4-24.6-9.4-33.9 0L128.7 362.7c-9.4 9.4-9.4 24.6 0 33.9l107.1 107.1c9.4 9.4 24.5 9.4 33.9 0z"/>
+          <path d="M503.7 269.7l-107.1 107.1c-9.4 9.4-24.6 9.4-33.9 0L289.5 269.7c-9.4-9.4-9.4-24.6 0-33.9l107.1-107.1c9.4-9.4 24.6-9.4 33.9 0l107.1 107.1c9.4 9.4 9.4 24.5 0 33.9z"/>
+        </svg>
+        <div>
+          <div style="font-size: 7.5px; font-weight: 800; color: #0d2240; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1;">PAGAMENTO VIA</div>
+          <div style="font-size: 16px; font-weight: 900; color: #d81b60; letter-spacing: -0.5px; line-height: 1.1;">PIX</div>
+        </div>
+      </div>
+
+      <div style="height: 24px; width: 1px; background: #e0e0e0;"></div>
+
+      <!-- Chave Pix -->
+      <div style="display: flex; align-items: center; gap: 7px;">
+        <span style="font-size: 16px;">📍</span>
+        <div>
+          <div style="font-size: 7.5px; font-weight: 800; color: #d81b60; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1;">CHAVE PIX:</div>
+          <div style="font-size: 13.5px; font-weight: 900; color: #0d2240; font-family: 'JetBrains Mono', monospace; line-height: 1.1;">{{PIX}}</div>
+          <div style="font-size: 9px; font-weight: 700; color: #666; line-height: 1;">{{PIX_NOME}}</div>
+        </div>
+      </div>
+
+      <!-- Participe -->
+      <div style="font-size: 17px; font-weight: 900; color: #0d2240; font-style: italic; letter-spacing: -0.5px;">
+        Participe! ♡
+      </div>
+
+    </div>
+
+    <!-- GRADE DE NÚMEROS (10x10) -->
+    <div style="background: #ffffff; border: 1.5px solid #f8bbd0; border-radius: 12px; padding: 7px 8px 6px; box-shadow: 0 4px 14px rgba(233,30,99,0.06); display: flex; flex-direction: column;">
+      
+      <!-- Legenda e Progresso -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+        <div style="display: flex; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <div style="width: 10px; height: 10px; background: #fff; border: 1.5px solid #f8bbd0; border-radius: 2px;"></div>
+            <span style="font-size: 9px; font-weight: 800; color: #0d2240;">Livre</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <div style="width: 10px; height: 10px; background: #e53e3e; border-radius: 2px;"></div>
+            <span style="font-size: 9px; font-weight: 800; color: #e53e3e;">Vendido</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <div style="width: 10px; height: 10px; background: #f59e0b; border-radius: 2px;"></div>
+            <span style="font-size: 9px; font-weight: 800; color: #d97706;">Reservado</span>
+          </div>
+        </div>
+        <div style="font-size: 9px; font-weight: 800; color: #0d2240;">
+          {{VENDIDOS}}/{{TOTAL}} cotas ({{PROGRESSO}})
+        </div>
+      </div>
+
+      <!-- Grid 10x10 -->
+      <div style="display: grid; grid-template-columns: repeat(10, 1fr); gap: 2.5px;">
+        {{GRADE_NUMEROS}}
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- RODAPÉ: FAIXA AZUL MARINHO DA UADADEC -->
+  <div style="
+    background: #091a32;
+    margin-top: auto;
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 0 0 16px 16px;
+    position: relative;
+    z-index: 10;
+  ">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 22px; color: #fff; line-height: 1;">♡</span>
+      <div>
+        <div style="font-size: 8px; color: rgba(255,255,255,0.7); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Em prol da</div>
+        <div style="font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 0.8px; line-height: 1.1;">
+          UADADEC <span style="font-weight: 300; opacity: 0.5; margin: 0 2px;">|</span> <span style="font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.9);">Departamento dos Adolescentes</span>
+        </div>
+      </div>
+    </div>
+    <div style="text-align: right; color: #fff; font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: -0.2px;">
+      Juntos fazemos a diferença! ♡
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Se aberto diretamente no navegador, preenche os parâmetros e a grade de demonstração
+  if (document.body.innerHTML.includes('{{VALOR}}')) {
+    const replacements = {
+      '{{VALOR}}': '4,00',
+      '{{TOTAL}}': '100',
+      '{{SORTEIO}}': '12/10',
+      '{{PIX}}': '13 99720-7363',
+      '{{PIX_NOME}}': 'Soelaine',
+      '{{VENDIDOS}}': '28',
+      '{{DISPONIVEL}}': '72',
+      '{{PROGRESSO}}': '28%',
+    };
+    let html = document.body.innerHTML;
+    for (const [k, v] of Object.entries(replacements)) {
+      html = html.split(k).join(v);
+    }
+    if (html.includes('{{GRADE_NUMEROS}}')) {
+      const sampleSold = [3, 7, 12, 14, 21, 25, 33, 37, 42, 48, 55, 61, 67, 72, 80, 89, 94];
+      const sampleRes = [5, 18, 29, 44, 53, 76, 85];
+      let grid = '';
+      for (let i = 1; i <= 100; i++) {
+        const num = String(i).padStart(2, '0');
+        let bg = '#ffffff', fg = '#0d2240', bd = '#f8bbd0', dec = 'none';
+        if (sampleSold.includes(i)) {
+          bg = '#e53e3e'; fg = '#ffffff'; bd = '#9b2c2c'; dec = 'line-through';
+        } else if (sampleRes.includes(i)) {
+          bg = '#f59e0b'; fg = '#ffffff'; bd = '#b45309';
+        }
+        grid += `<div style="aspect-ratio:1.2;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border-radius:4px;border:1px solid ${bd};background:${bg};color:${fg};font-family:'JetBrains Mono',monospace;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,0.04);text-decoration:${dec}">${num}</div>`;
+      }
+      html = html.replace('{{GRADE_NUMEROS}}', grid);
+    }
+    document.body.innerHTML = html;
+  }
+</script>
+</body>
+</html>

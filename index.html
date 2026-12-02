@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RifaPro — Sistema de Rifas</title>
+
+<!-- Firebase Firestore -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+  collection, query, where, getDocs, onSnapshot, writeBatch,
+  serverTimestamp, orderBy, limit, addDoc
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBXTdgh-ZYf5jdoz3TFWtXX8q63kSuO0eQ",
+  authDomain: "sistema-rifas-a7a5d.firebaseapp.com",
+  projectId: "sistema-rifas-a7a5d",
+  storageBucket: "sistema-rifas-a7a5d.firebasestorage.app",
+  messagingSenderId: "515902871683",
+  appId: "1:515902871683:web:91f2db16752c1d954e63b6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window._FB = {
+  auth, db,
+  doc, getDoc, setDoc, updateDoc, deleteDoc,
+  collection, query, where, getDocs, onSnapshot, writeBatch,
+  serverTimestamp, orderBy, limit, addDoc,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
+};
+window._fbReady = true;
+document.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<!-- html2canvas para PNG -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Pacifico&family=Great+Vibes&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:#080810;--bg2:#0f0f1a;--bg3:#161622;--bg4:#1e1e2e;--bg5:#252538;
+  --border:#252535;--border2:#323248;--border3:#424260;
+  --gold:#d4a017;--gold2:#f0c040;--gold3:#fff3b0;--gold-bg:rgba(212,160,23,.08);
+  --red:#e53e3e;--red2:#fc8181;--red-bg:rgba(229,62,62,.08);
+  --green:#16a34a;--green2:#22c55e;--green3:#86efac;--green-bg:rgba(22,197,78,.08);
+  --blue:#3b82f6;--blue2:#60a5fa;--blue3:#93c5fd;--blue-bg:rgba(59,130,246,.08);
+  --purple:#7c3aed;--purple2:#a78bfa;
+  --text:#eeeef8;--text2:#8888a8;--text3:#4a4a68;--text4:#2a2a40;
+  --radius:10px;--radius-lg:16px;--radius-xl:22px;--radius-pill:100px;
+  --shadow:0 4px 24px rgba(0,0,0,.5);--shadow-lg:0 12px 48px rgba(0,0,0,.7);
+  --font:'Sora',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --sidebar:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(100,60,200,.12),transparent)}
+
+/* ========= AUTH ========= */
+#authScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;
+  background:radial-gradient(ellipse at 30% 20%,rgba(124,58,237,.15) 0%,transparent 60%),
+  radial-gradient(ellipse at 70% 80%,rgba(212,160,23,.1) 0%,transparent 60%)}
+.auth-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-xl);
+  padding:40px 36px;width:100%;max-width:420px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+.auth-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--purple),var(--gold),var(--purple))}
+.auth-logo{text-align:center;margin-bottom:32px}
+.auth-logo-icon{font-size:48px;display:block;margin-bottom:10px;filter:drop-shadow(0 0 20px rgba(212,160,23,.4))}
+.auth-logo h1{font-size:28px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-1px}
+.auth-logo p{font-size:13px;color:var(--text2);margin-top:5px;font-weight:500}
+.auth-tabs{display:flex;background:var(--bg3);border-radius:var(--radius);padding:4px;margin-bottom:28px;gap:4px}
+.auth-tab{flex:1;padding:9px;border:none;border-radius:8px;background:transparent;
+  color:var(--text3);font-size:13px;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--font)}
+.auth-tab.active{background:var(--bg4);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:11px;color:var(--text2);font-weight:700;
+  margin-bottom:7px;text-transform:uppercase;letter-spacing:.8px}
+.form-group input{width:100%;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:12px 14px;color:var(--text);font-size:14px;
+  outline:none;transition:.2s;font-family:var(--font)}
+.form-group input:focus{border-color:var(--gold);background:var(--bg4);box-shadow:0 0 0 3px rgba(212,160,23,.1)}
+.btn-auth{width:100%;padding:14px;border:none;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;
+  font-size:15px;font-weight:800;cursor:pointer;letter-spacing:.2px;transition:.15s;
+  margin-top:6px;font-family:var(--font);position:relative;overflow:hidden}
+.btn-auth::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:.15s}
+.btn-auth:hover::after{background:rgba(255,255,255,.1)}
+.btn-auth:active{transform:scale(.98)}
+.auth-err{background:var(--red-bg);border:1px solid var(--red);border-radius:var(--radius);
+  padding:11px 14px;font-size:13px;color:var(--red2);margin-bottom:16px;display:none;font-weight:600}
+
+/* ========= APP SHELL ========= */
+#app{display:none;min-height:100vh}
+
+/* ========= SIDEBAR ========= */
+.sidebar{width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--border);
+  position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:50;overflow-y:auto;
+  background-image:linear-gradient(180deg,rgba(100,60,200,.05) 0%,transparent 50%)}
+.logo-area{padding:24px 18px 16px;display:flex;align-items:center;gap:10px}
+.logo-area .logo-icon{font-size:28px;filter:drop-shadow(0 0 8px rgba(212,160,23,.5))}
+.logo-area div h1{font-size:18px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+.logo-area div p{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.5px;margin-top:1px}
+.sidebar-divider{height:1px;background:var(--border);margin:4px 16px}
+.nav-section{padding:6px 10px;margin-top:4px}
+.nav-section-label{font-size:9px;color:var(--text3);font-weight:800;letter-spacing:1.5px;
+  text-transform:uppercase;padding:0 10px 7px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);
+  border:1px solid transparent;background:transparent;color:var(--text2);font-size:12.5px;
+  font-weight:600;cursor:pointer;width:100%;text-align:left;transition:.15s;font-family:var(--font)}
+.nav-item:hover{background:var(--bg3);color:var(--text);border-color:var(--border)}
+.nav-item.active{background:var(--gold-bg);color:var(--gold2);border-color:rgba(212,160,23,.25)}
+.nav-item .ni{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.sidebar-footer{margin-top:auto;padding:14px 12px;border-top:1px solid var(--border)}
+.user-pill{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:10px 12px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:10px}
+.user-pill:hover{border-color:var(--border3)}
+.user-avatar{width:32px;height:32px;background:linear-gradient(135deg,var(--gold),var(--purple));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:#000;flex-shrink:0}
+.user-pill .uname{font-size:12px;font-weight:700;line-height:1.2}
+.user-pill .urole{font-size:10px;color:var(--text2);margin-top:2px;font-weight:600}
+.user-pill .usales{font-size:10px;color:var(--gold);margin-top:1px;font-weight:700}
+
+/* ========= MAIN ========= */
+.main-area{margin-left:var(--sidebar);min-height:100vh;padding:28px 26px 80px}
+
+/* ========= MOBILE NAV ========= */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:90;
+  background:rgba(15,15,26,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);
+  grid-template-columns:repeat(5,1fr);padding:4px 0 env(safe-area-inset-bottom)}
+.mob-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;
+  border:none;background:transparent;color:var(--text3);font-size:9px;font-weight:700;
+  cursor:pointer;transition:.15s;text-transform:uppercase;letter-spacing:.4px;font-family:var(--font)}
+.mob-btn .ico{font-size:20px;line-height:1;transition:.15s}
+.mob-btn.active{color:var(--gold2)}
+.mob-btn.active .ico{filter:drop-shadow(0 0 6px rgba(212,160,23,.6))}
+.mob-badge{background:var(--red);border-radius:var(--radius-pill);min-width:16px;height:16px;
+  padding:0 4px;font-size:9px;font-weight:800;color:#fff;display:inline-flex;align-items:center;
+  justify-content:center;position:absolute;top:-4px;right:-4px}
+
+/* ========= PAGES ========= */
+.page{display:none;animation:fadeUp .25s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-header{margin-bottom:22px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-header-left{}
+.page-title{font-size:22px;font-weight:900;letter-spacing:-.6px}
+.page-sub{font-size:13px;color:var(--text2);margin-top:4px;font-weight:500}
+
+/* ========= CARDS ========= */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;position:relative}
+.card+.card{margin-top:14px}
+.card-title{font-size:10px;color:var(--text2);font-weight:800;text-transform:uppercase;
+  letter-spacing:1.2px;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.card-title::before{content:'';width:3px;height:12px;background:linear-gradient(to bottom,var(--gold),var(--gold2));border-radius:2px}
+
+/* ========= STATS ========= */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:16px 18px;position:relative;overflow:hidden;transition:.15s}
+.stat:hover{border-color:var(--border2)}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.stat.sv-gold::after{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.stat.sv-green::after{background:linear-gradient(90deg,var(--green),var(--green2))}
+.stat.sv-red::after{background:linear-gradient(90deg,#9b1c1c,var(--red))}
+.stat.sv-blue::after{background:linear-gradient(90deg,#1d4ed8,var(--blue))}
+.stat-lbl{font-size:10px;color:var(--text2);font-weight:800;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.stat-val{font-size:26px;font-weight:900;letter-spacing:-1px}
+.stat.sv-gold .stat-val{color:var(--gold2)}
+.stat.sv-green .stat-val{color:var(--green2)}
+.stat.sv-red .stat-val{color:var(--red2)}
+.stat.sv-blue .stat-val{color:var(--blue2)}
+
+/* ========= PROGRESS ========= */
+.prog-wrap{background:var(--bg4);border-radius:var(--radius-pill);height:8px;overflow:hidden;margin-top:10px}
+.prog-fill{height:100%;border-radius:var(--radius-pill);background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+
+/* ========= NUMBERS GRID ========= */
+.num-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.nf-btn{padding:5px 14px;border-radius:var(--radius-pill);border:1px solid var(--border2);
+  background:transparent;color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;transition:.15s;font-family:var(--font)}
+.nf-btn:hover{background:var(--bg3);color:var(--text)}
+.nf-btn.active{background:var(--gold);border-color:var(--gold);color:#000}
+
+.numbers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px}
+.nc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;font-size:11px;font-weight:800;border:1.5px solid;
+  transition:all .12s;user-select:none;cursor:pointer;font-family:var(--font-mono);
+  position:relative;letter-spacing:-.5px}
+.nc.available{background:rgba(22,163,74,.08);border-color:var(--green);color:var(--green2)}
+.nc.available:hover{background:rgba(22,163,74,.2);transform:scale(1.08);z-index:2}
+.nc.sold{background:rgba(220,38,38,.12);border-color:#dc2626;color:#fca5a5;cursor:pointer}
+.nc.sold:hover{background:rgba(220,38,38,.25);transform:scale(1.05);z-index:2}
+.nc.reserved{background:rgba(245,158,11,.1);border-color:#d97706;color:#fcd34d;cursor:pointer}
+.nc.reserved:hover{background:rgba(245,158,11,.2);transform:scale(1.05);z-index:2}
+.nc.selecting{background:rgba(22,163,74,.08);border-color:var(--green);color:var(--green2);cursor:default}
+.nc.selected,.nc.my-selected{background:rgba(99,102,241,.15);border-color:#818cf8;color:#a5b4fc;cursor:pointer}
+.nc.selected:hover,.nc.my-selected:hover{background:rgba(99,102,241,.28);transform:scale(1.06);z-index:2}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);font-weight:600}
+.leg-dot{width:12px;height:12px;border-radius:3px;border:1.5px solid}
+.ld-av{background:rgba(22,163,74,.08);border-color:var(--green)}
+.ld-so{background:rgba(220,38,38,.12);border-color:#dc2626}
+.ld-re{background:rgba(245,158,11,.1);border-color:#d97706}
+.ld-my{background:rgba(99,102,241,.15);border-color:#818cf8}
+
+/* ========= SELECTED TAGS ========= */
+.selected-display{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:12px;min-height:48px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.num-tag{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;border-radius:6px;
+  padding:4px 10px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--font-mono);box-shadow:0 2px 8px rgba(212,160,23,.3)}
+.num-tag-remove{cursor:pointer;font-size:15px;line-height:1;opacity:.5;transition:.1s}
+.num-tag-remove:hover{opacity:1}
+.num-tag.readonly{cursor:default}
+.sel-hint{font-size:12px;color:var(--text3);font-style:italic}
+
+/* ========= FORMS ========= */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{display:flex;flex-direction:column;gap:6px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:10px;color:var(--text2);font-weight:800;text-transform:uppercase;letter-spacing:.8px}
+.fg input,.fg select,.fg textarea{background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:11px 13px;color:var(--text);font-size:13px;outline:none;
+  width:100%;transition:.2s;font-family:var(--font)}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold);background:var(--bg4);box-shadow:0 0 0 3px rgba(212,160,23,.08)}
+.fg textarea{resize:vertical;min-height:80px}
+.fg input[readonly],.fg input:disabled{cursor:default;opacity:.65}
+.fg select option{background:var(--bg3)}
+
+/* ========= BUTTONS ========= */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;
+  border-radius:var(--radius);border:none;font-size:13px;font-weight:700;cursor:pointer;
+  transition:.15s;font-family:var(--font);white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000}
+.btn-gold:hover{filter:brightness(1.08)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-outline:hover{background:var(--bg3);border-color:var(--border3)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{filter:brightness(1.1)}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{filter:brightness(1.1)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{filter:brightness(1.1)}
+.btn-sm{padding:7px 14px;font-size:11.5px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ========= RECEIPT ========= */
+.receipt-doc{background:#fff;color:#111;border-radius:var(--radius-lg);padding:28px;
+  font-family:'Sora',sans-serif;max-width:420px}
+.receipt-doc h2{text-align:center;font-size:18px;font-weight:900;margin-bottom:3px}
+.receipt-sub{text-align:center;font-size:12px;color:#666;margin-bottom:16px;font-weight:500}
+.rec-hr{border:none;border-top:1px dashed #ddd;margin:12px 0}
+.rec-row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;gap:8px}
+.rec-row .rl{color:#666;flex-shrink:0}
+.rec-row .rv{font-weight:600;text-align:right}
+.rec-nums{font-size:11px;color:#333;line-height:2;margin-top:6px;font-family:monospace}
+.rec-total{font-size:17px;font-weight:900;text-align:right;margin-top:8px;color:#059669}
+.rec-foot{font-size:11px;text-align:center;color:#888;margin-top:12px;line-height:1.6}
+
+/* ========= STORY PREVIEW ========= */
+.story-wrap{display:flex;justify-content:center;background:var(--bg3);border-radius:var(--radius-lg);
+  padding:20px;overflow:hidden;min-height:200px}
+.story-frame-outer{width:362px;height:643px;border-radius:14px;overflow:hidden;
+  box-shadow:0 0 0 8px rgba(255,255,255,.04),0 24px 80px rgba(0,0,0,.8);position:relative;flex-shrink:0}
+.story-frame-inner{overflow:hidden;border-radius:16px}
+
+/* ========= HTML EDITOR ========= */
+#htmlEditor{font-family:var(--font-mono);font-size:12px;line-height:1.6;
+  background:#06060e;border:1px solid var(--border2);color:#c8c8f8;height:280px;
+  border-radius:var(--radius);padding:14px;width:100%;outline:none;resize:vertical;
+  tab-size:2;-moz-tab-size:2}
+#htmlEditor:focus{border-color:var(--gold)}
+
+/* ========= PARAM HINT ========= */
+.param-hint{background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:14px;font-size:12px;color:var(--text2);line-height:2;margin-bottom:16px}
+.param-hint code{color:var(--gold2);background:rgba(212,160,23,.08);padding:2px 6px;
+  border-radius:4px;font-family:var(--font-mono);font-size:11px}
+.param-hint strong{color:var(--text);font-weight:700}
+
+/* ========= ADMIN ========= */
+.seller-card{display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:8px;gap:12px;flex-wrap:wrap}
+.seller-card .sc-info .name{font-size:14px;font-weight:700}
+.seller-card .sc-info .meta{font-size:12px;color:var(--text2);margin-top:3px}
+.badge{display:inline-block;font-size:10px;font-weight:800;padding:3px 9px;border-radius:var(--radius-pill);letter-spacing:.3px}
+.badge-gold{background:rgba(212,160,23,.15);color:var(--gold2);border:1px solid rgba(212,160,23,.3)}
+.badge-green{background:rgba(22,197,78,.12);color:var(--green2);border:1px solid rgba(22,197,78,.25)}
+.badge-red{background:var(--red-bg);color:var(--red2);border:1px solid rgba(229,62,62,.3)}
+.badge-blue{background:var(--blue-bg);color:var(--blue2);border:1px solid rgba(59,130,246,.25)}
+
+/* ========= RANKING ========= */
+.rank-row{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;
+  padding:12px 14px;border-radius:var(--radius);margin-bottom:6px;
+  background:var(--bg3);border:1px solid var(--border);transition:.15s}
+.rank-row:hover{border-color:var(--border2)}
+.rank-pos{font-size:20px;font-weight:900;color:var(--text3);text-align:center}
+.rank-pos.r1{color:var(--gold2)}
+.rank-pos.r2{color:var(--text2)}
+.rank-pos.r3{color:#cd7f32}
+
+/* ========= TOAST ========= */
+.toast{position:fixed;bottom:82px;right:16px;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:12px 18px;font-size:13px;font-weight:700;z-index:9999;
+  opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;max-width:320px;
+  box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{border-color:var(--green2);color:var(--green2);background:var(--green-bg)}
+.toast.err{border-color:var(--red);color:var(--red2);background:var(--red-bg)}
+.toast.info{border-color:var(--gold);color:var(--gold2);background:var(--gold-bg)}
+
+/* ========= MODAL ========= */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;
+  align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-xl);
+  padding:28px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;position:relative}
+.modal h3{font-size:17px;font-weight:800;margin-bottom:20px;letter-spacing:-.3px}
+.modal-close{position:absolute;top:20px;right:20px;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text2);font-size:18px;cursor:pointer;width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;transition:.15s;line-height:1}
+.modal-close:hover{background:var(--bg4);color:var(--text)}
+
+/* ========= SEARCH ========= */
+.search-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:11px 13px 11px 38px;color:var(--text);font-size:13px;outline:none;transition:.2s;font-family:var(--font)}
+.search-input:focus{border-color:var(--gold)}
+.search-wrap{position:relative}
+.search-wrap::before{content:'🔍';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}
+
+/* ========= SALE ROW ========= */
+.sale-row{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 14px;margin-bottom:7px;cursor:pointer;transition:.15s}
+.sale-row:hover{border-color:var(--gold);background:var(--bg4)}
+.sale-row.active{border-color:var(--gold);background:var(--gold-bg)}
+
+/* ========= DIVIDER ========= */
+.section-gap{height:14px}
+
+/* ========= RESPONSIVE MOBILE ========= */
+@media(max-width:768px){
+  :root{--sidebar:0px}
+  .sidebar{display:none}
+  .mobile-nav{display:grid}
+  .main-area{margin-left:0;padding:16px 14px 84px}
+  .stats-row{grid-template-columns:1fr 1fr;gap:10px}
+  .stat-val{font-size:22px}
+  .form-grid{grid-template-columns:1fr}
+  .btn-row{gap:8px}
+  .story-wrap{padding:8px}
+  .story-frame-outer{width:100% !important;max-width:340px !important;height:auto !important;aspect-ratio:540/960;margin:0 auto !important}
+  .story-frame-inner{width:100% !important;height:100% !important;transform:none !important}
+  .numbers-grid{grid-template-columns:repeat(auto-fill,minmax(42px,1fr))}
+  .nc{font-size:10px}
+  .auth-card{padding:28px 20px}
+  .page-title{font-size:18px}
+  .toast{bottom:76px;right:10px;left:10px;max-width:none;text-align:center}
+  .seller-card{gap:8px}
+  .btn-row .btn{font-size:12px;padding:9px 14px}
+}
+@media(max-width:380px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .numbers-grid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
+  .nc{font-size:9.5px}
+}
+
+/* ========= LOADING ========= */
+.loading-dots{display:inline-flex;gap:4px}
+.loading-dots span{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:dot .8s ease infinite}
+.loading-dots span:nth-child(2){animation-delay:.15s}
+.loading-dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(0);opacity:.3}40%{transform:scale(1);opacity:1}}
+
+/* ========= EMPTY STATE ========= */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-state .es-icon{font-size:40px;margin-bottom:12px;display:block;opacity:.4}
+.empty-state p{font-size:13px;font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="auth-logo-icon">🎟️</span>
+      <h1>RifaPro</h1>
+      <p>Sistema Profissional de Rifas</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Criar conta</button>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="form-group"><label>E-mail</label><input type="text" id="loginEmail" placeholder="seu@email.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="form-group"><label>Senha</label><input type="password" id="loginPass" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn-auth" onclick="doLogin()">Entrar →</button>
+      <button onclick="openForgotPass()" style="width:100%;margin-top:10px;background:transparent;border:none;color:var(--text3);font-size:12px;cursor:pointer;font-family:var(--font);padding:4px">Esqueci minha senha</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group"><label>Nome completo</label><input type="text" id="regName" placeholder="João Silva" autocomplete="off"></div>
+      <div class="form-group"><label>WhatsApp</label><input type="tel" id="regPhone" placeholder="(11) 99999-9999" autocomplete="off"></div>
+      <div class="form-group"><label>E-mail</label><input type="text" id="regEmail" placeholder="seu@email.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="form-group"><label>Senha (mín. 6 caracteres)</label><input type="password" id="regPass" placeholder="••••••••" autocomplete="off"></div>
+      <button class="btn-auth" onclick="doRegister()">Criar conta →</button>
+    </div>
+  </div>
+  <p style="text-align:center;font-size:11px;color:rgba(255,255,255,.22);margin-top:18px;line-height:1.7;letter-spacing:.3px">
+    Código produzido por <strong style="color:rgba(255,255,255,.35);font-weight:700">Yan Marssico</strong><br>
+    Solicite o uso pelo <a href="https://github.com/YanMarssico" target="_blank" rel="noopener" style="color:rgba(255,255,255,.3);text-decoration:none;font-weight:700" onmouseover="this.style.color='rgba(255,255,255,.55)'" onmouseout="this.style.color='rgba(255,255,255,.3)'">GitHub →</a>
+  </p>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app">
+
+  <!-- SIDEBAR desktop -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <span class="logo-icon">🎟️</span>
+      <div><h1>RifaPro</h1><p>SISTEMA DE RIFAS</p></div>
+    </div>
+    <div class="sidebar-divider"></div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Vendedor</div>
+      <button class="nav-item active" id="ni-dashboard" onclick="goPage('dashboard')">
+        <span class="ni">📊</span> Dashboard
+      </button>
+      <button class="nav-item" id="ni-vender" onclick="goPage('vender')">
+        <span class="ni">💰</span> Registrar Venda
+      </button>
+      <button class="nav-item" id="ni-recibo" onclick="goPage('recibo')">
+        <span class="ni">🧾</span> Recibos
+      </button>
+      <button class="nav-item" id="ni-template" onclick="goPage('template')">
+        <span class="ni">🖼️</span> Arte da Rifa
+      </button>
+      <button class="nav-item" id="ni-gerir" onclick="goPage('gerir')">
+        <span class="ni">⚙️</span> Gerir Vendas
+      </button>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="nav-section" id="adminNav" style="display:none">
+      <div class="nav-section-label">Administrador</div>
+      <button class="nav-item" id="ni-admin" onclick="window.location.href='admin.html'">
+        <span class="ni">👑</span> Painel Admin
+      </button>
+      <button class="nav-item" id="ni-config" onclick="goPage('config')">
+        <span class="ni">⚙️</span> Configurações
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <!-- MENU DE PERFIL -->
+      <div style="position:relative">
+        <div class="user-pill" onclick="toggleProfileMenu()" style="cursor:pointer">
+          <div class="user-avatar" id="sidebarAvatar">?</div>
+          <div style="flex:1">
+            <div class="uname" id="sidebarName">—</div>
+            <div class="urole" id="sidebarRole">—</div>
+            <div class="usales" id="sidebarSales"></div>
+          </div>
+          <div style="font-size:12px;color:var(--text3)">&#9650;</div>
+        </div>
+        <!-- Dropdown Menu -->
+        <div id="profileMenu" style="display:none;position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;overflow:hidden;box-shadow:0 -8px 24px rgba(0,0,0,.4)">
+          <button onclick="sendPasswordReset()" style="width:100%;padding:13px 16px;background:transparent;border:none;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-align:left;font-family:var(--font);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background='transparent'">
+            🔐 Redefinir senha
+          </button>
+          <button onclick="doLogout()" style="width:100%;padding:13px 16px;background:transparent;border:none;color:#f87171;font-size:13px;font-weight:600;cursor:pointer;text-align:left;font-family:var(--font);display:flex;align-items:center;gap:10px" onmouseover="this.style.background='rgba(248,113,113,.08)'" onmouseout="this.style.background='transparent'">
+            🚭 Sair da conta
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <button class="mob-btn active" id="mn-dashboard" onclick="goPage('dashboard')"><span class="ico">📊</span>Início</button>
+    <button class="mob-btn" id="mn-vender" onclick="goPage('vender')"><span class="ico">💰</span>Vender</button>
+    <button class="mob-btn" id="mn-recibo" onclick="goPage('recibo')"><span class="ico">🧾</span>Recibos</button>
+    <button class="mob-btn" id="mn-template" onclick="goPage('template')"><span class="ico">🖼️</span>Arte</button>
+    <button class="mob-btn" id="mn-gerir" onclick="goPage('gerir')"><span class="ico">⚙️</span>Gerir</button>
+    <button class="mob-btn" id="mn-admin" onclick="window.location.href='admin.html'" style="display:none"><span class="ico">👑</span>Admin</button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main-area">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title" id="dashTitle">🎟️ Rifa</div>
+          <div class="page-sub" id="dashSub">Carregando...</div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat sv-blue"><div class="stat-lbl">Total de números</div><div class="stat-val" id="stTotal">—</div></div>
+        <div class="stat sv-red"><div class="stat-lbl">Vendidos</div><div class="stat-val" id="stSold">—</div></div>
+        <div class="stat sv-green"><div class="stat-lbl">Disponíveis</div><div class="stat-val" id="stAvail">—</div></div>
+        <div class="stat sv-gold"><div class="stat-lbl">Arrecadado</div><div class="stat-val" id="stRev">—</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px">
+          <span style="color:var(--text2);font-weight:600">Progresso das vendas</span>
+          <span id="progPct" style="color:var(--gold2);font-weight:800">0%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+        <div style="font-size:12px;color:var(--text3);margin-top:6px;font-weight:600" id="progDetail">0 / 0 vendidos</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Mapa de números em tempo real</div>
+        <div class="legend">
+          <div class="leg"><div class="leg-dot ld-av"></div>Disponível</div>
+          <div class="leg"><div class="leg-dot ld-my"></div>Meu carrinho</div>
+          <div class="leg"><div class="leg-dot ld-re"></div>Aguardando pagamento</div>
+          <div class="leg"><div class="leg-dot ld-so"></div>Vendido</div>
+        </div>
+        <div class="num-filter">
+          <button class="nf-btn active" onclick="filterGrid('all',this)">Todos</button>
+          <button class="nf-btn" onclick="filterGrid('available',this)">Disponíveis</button>
+          <button class="nf-btn" onclick="filterGrid('sold',this)">Vendidos</button>
+          <button class="nf-btn" onclick="filterGrid('reserved',this)">Reservados</button>
+        </div>
+        <div class="numbers-grid" id="dashGrid"></div>
+      </div>
+
+      <!-- ARTE EM TEMPO REAL NO DASHBOARD -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" style="margin-bottom:12px">🖼️ Arte da Rifa em Tempo Real</div>
+        <div style="text-align:center">
+          <div style="display:inline-block;border-radius:14px;overflow:hidden;border:2px solid rgba(212,160,23,.4);box-shadow:0 8px 32px rgba(0,0,0,.4)">
+            <div id="dashArtOuter" style="width:270px;height:480px;overflow:hidden;border-radius:12px">
+              <div id="dashArtInner" style="width:540px;height:960px;transform:scale(0.5);transform-origin:top left">
+                <div style="width:540px;height:960px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#8f0000;color:rgba(255,255,255,.7);gap:10px">
+                  <span style="font-size:40px">🎁</span>
+                  <span style="font-size:14px;font-weight:600">Carregando arte...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn btn-gold" onclick="downloadStoryPNG()" style="font-size:14px;padding:10px 22px">⬇️ Baixar Arte (Story)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VENDER (UNIFICADO: Grade + Formulário) ===== -->
+    <div class="page" id="page-vender">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">💰 Registrar Venda</div>
+          <div class="page-sub">Passo 1: selecione os números — Passo 2: preencha os dados</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="clearMySelection()">🗑️ Limpar</button>
+      </div>
+
+      <!-- ====== BANNER PIX RÁPIDO ====== -->
+      <div id="pixBanner" style="display:none;background:linear-gradient(135deg,rgba(16,163,127,.12),rgba(16,163,127,.05));border:1.5px solid rgba(16,163,127,.35);border-radius:14px;padding:14px 16px;margin-bottom:16px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#10a37f,#34d399)"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:10px;font-weight:800;color:rgba(52,211,153,.8);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">📲 Chave PIX da Rifa</div>
+            <div id="pixBannerKey" style="font-size:16px;font-weight:900;color:#34d399;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0">
+            <button id="pixCopyBtn" onclick="copiarPixRapido()" style="display:flex;align-items:center;gap:6px;background:rgba(52,211,153,.18);border:1.5px solid rgba(52,211,153,.45);color:#34d399;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:var(--font);transition:.15s" onmouseover="this.style.background='rgba(52,211,153,.28)'" onmouseout="this.style.background='rgba(52,211,153,.18)'">
+              📋 Copiar
+            </button>
+            <button onclick="enviarPixWhats()" style="display:flex;align-items:center;gap:6px;background:rgba(37,211,102,.15);border:1.5px solid rgba(37,211,102,.4);color:#25d366;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:var(--font);transition:.15s" onmouseover="this.style.background='rgba(37,211,102,.25)'" onmouseout="this.style.background='rgba(37,211,102,.15)'">
+              💬 WhatsApp
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ====== FIM BANNER PIX ====== -->
+
+      <!-- PASSO 1: Grade de Números -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="card-title" style="margin-bottom:0">① Escolha os números</div>
+        </div>
+        <!-- Dica ao vendedor -->
+        <div style="background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.2);border-radius:10px;padding:9px 14px;margin-bottom:12px;font-size:12px;color:var(--gold2);font-weight:600">
+          💡 Dica: você pode selecionar <strong>1 ou mais números</strong> para o mesmo cliente antes de continuar.
+        </div>
+        <div class="legend">
+          <div class="leg"><div class="leg-dot ld-av"></div>Disponível (toque para selecionar)</div>
+          <div class="leg"><div class="leg-dot ld-my"></div>Meu carrinho (toque para remover)</div>
+          <div class="leg"><div class="leg-dot ld-re"></div>Aguardando pagamento</div>
+          <div class="leg"><div class="leg-dot ld-so"></div>Vendido</div>
+        </div>
+        <div class="numbers-grid" id="selGrid" style="margin-top:12px"></div>
+
+        <!-- Tags dos selecionados + Botão Continuar -->
+        <div id="selectedPanel" style="margin-top:14px">
+          <div class="selected-display" id="selectedDisplay">
+            <span class="sel-hint">👆 Toque nos números verdes acima para selecionar</span>
+          </div>
+          <div style="font-size:12px;color:var(--text3);margin-top:6px;font-weight:600" id="saleTotal"></div>
+          <!-- Botão Continuar: só aparece quando há seleção -->
+          <div id="continueBtn" style="display:none;margin-top:14px">
+            <button class="btn btn-gold" style="width:100%;font-size:16px;padding:14px;border-radius:14px;box-shadow:0 4px 20px rgba(245,200,66,.3)" onclick="revealSaleForm()">
+              Continuar → Preencher dados do comprador
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSO 2: Formulário — revelado apenas ao clicar Continuar -->
+      <div id="saleFormSection" style="display:none">
+        <div class="card">
+          <div class="card-title">② Dados do comprador</div>
+          <div class="form-grid">
+            <div class="fg"><label>Vendedor</label><input type="text" id="saleSellerName" readonly></div>
+            <div class="fg"><label>Forma de pagamento</label>
+              <select id="payMethod">
+                <option value="Pix">📲 Pix</option>
+                <option value="Dinheiro">💵 Dinheiro (Especie)</option>
+                <option value="Pagamento Posterior">⏳ Combinar / Pagar Depois</option>
+              </select>
+            </div>
+            <div class="fg"><label>Nome do comprador *</label><input type="text" id="buyerName" placeholder="João Silva" autocomplete="off"></div>
+            <div class="fg"><label>Telefone / WhatsApp *</label><input type="tel" id="buyerPhone" placeholder="(11) 99999-9999" autocomplete="off"></div>
+            <div class="fg"><label>CPF (opcional)</label><input type="text" id="buyerCPF" placeholder="000.000.000-00" autocomplete="off"></div>
+            <div class="fg"><label>Status do pagamento</label>
+              <select id="payStatus">
+                <option value="paid">✅ Pago</option>
+                <option value="reserved">⏳ Reservado (paga depois)</option>
+              </select>
+            </div>
+            <div class="fg full"><label>Observações</label><textarea id="saleNotes" placeholder="Ex: combinado de pagar amanhã..."></textarea></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-gold" onclick="registerSale()">✅ Confirmar venda</button>
+            <button class="btn btn-outline" onclick="clearMySelection()">Cancelar seleção</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ===== RECIBOS ===== -->
+    <div class="page" id="page-recibo">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">Recibos</div>
+          <div class="page-sub">Gerencie, edite ou exclua vendas</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px">Buscar venda</div>
+        <!-- Filtros de status -->
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="nf-btn active" id="rf-all"   onclick="setRecFilter('all',this)">Todos</button>
+          <button class="nf-btn"        id="rf-paid"  onclick="setRecFilter('paid',this)">✅ Pagos</button>
+          <button class="nf-btn"        id="rf-res"   onclick="setRecFilter('reserved',this)">⏳ Reservados</button>
+        </div>
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="recSearch" placeholder="Buscar por nome, telefone ou número..." oninput="searchReceipts()">
+        </div>
+        <div id="recResults" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ===== GERIR VENDAS ===== -->
+    <div class="page" id="page-gerir">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">⚙️ Gerir Vendas</div>
+          <div class="page-sub">Edite, atualize ou cancele pedidos dos seus clientes</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <!-- Filtros -->
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="nf-btn active" id="gf-all"  onclick="setGerirFilter('all',this)">Todos</button>
+          <button class="nf-btn"        id="gf-paid" onclick="setGerirFilter('paid',this)">✅ Pagos</button>
+          <button class="nf-btn"        id="gf-res"  onclick="setGerirFilter('reserved',this)">⏳ Reservados</button>
+        </div>
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="gerirSearch" placeholder="Buscar por nome, telefone ou número..." oninput="renderGerirVendas()">
+        </div>
+        <div id="gerirResults" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN ===== -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">👑 Painel Admin</div>
+          <div class="page-sub">Gerencie vendedores e acompanhe o desempenho</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="renderAdmin()">🔄 Atualizar</button>
+      </div>
+      <div class="stats-row" style="margin-bottom:16px">
+        <div class="stat sv-blue"><div class="stat-lbl">Vendedores</div><div class="stat-val" id="adSellers">—</div></div>
+        <div class="stat sv-green"><div class="stat-lbl">Vendas hoje</div><div class="stat-val" id="adToday">—</div></div>
+        <div class="stat sv-gold"><div class="stat-lbl">Total cotas</div><div class="stat-val" id="adTotal">—</div></div>
+        <div class="stat sv-red"><div class="stat-lbl">Receita</div><div class="stat-val" id="adRevenue">—</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🏆 Ranking de vendedores</div>
+        <div id="rankingEl"><div class="loading-dots"><span></span><span></span><span></span></div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">📋 Todas as vendas</div>
+        <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <div class="search-wrap" style="flex:1;min-width:180px">
+            <input class="search-input" placeholder="Buscar..." id="adminSearch" oninput="renderAdminSales()">
+          </div>
+          <select class="fg" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px" id="adminSellerFilter" onchange="renderAdminSales()">
+            <option value="">— Todos vendedores —</option>
+          </select>
+          <select class="fg" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px" id="adminStatusFilter" onchange="renderAdminSales()">
+            <option value="">— Todo status —</option>
+            <option value="paid">✅ Pago</option>
+            <option value="reserved">⏳ Reservado</option>
+          </select>
+        </div>
+        <div id="adminSalesEl" style="max-height:420px;overflow-y:auto"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">👥 Gerenciar usuários</div>
+        <div id="adminSellersEl"></div>
+      </div>
+    </div>
+
+    <!-- ===== TEMPLATE / ARTE ===== -->
+    <div class="page" id="page-template">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">🖼️ Arte da Rifa</div>
+          <div class="page-sub">Arte atualizada em tempo real — baixe para o Instagram Stories</div>
+        </div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <div class="card-title" style="margin-bottom:16px">Prévia ao Vivo</div>
+        <div style="display:inline-block;border-radius:14px;overflow:hidden;border:2px solid rgba(212,160,23,.4);box-shadow:0 8px 32px rgba(0,0,0,.4);margin-bottom:20px">
+          <div id="storyFrameOuter" style="width:362px;height:643px;overflow:hidden;border-radius:12px">
+            <div id="storyInner" style="width:540px;height:960px;transform:scale(0.67);transform-origin:top left">
+              <div style="width:540px;height:960px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:rgba(0,0,0,.4);gap:10px">
+                <span style="font-size:40px">🎁</span>
+                <span style="font-size:14px;font-weight:600">Carregando arte...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="artDownloadSection" style="margin-bottom:8px">
+          <button class="btn btn-green" style="font-size:16px;padding:14px 28px;border-radius:14px;box-shadow:0 4px 20px rgba(22,163,74,.3)" onclick="downloadStoryPNG()">
+            ⬇️ Baixar PNG (Formato Story)
+          </button>
+          <div style="font-size:12px;color:var(--text3);margin-top:10px">
+            Formato Instagram Stories 540×960px — Alta qualidade
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ===== CONFIG ===== -->
+    <div class="page" id="page-config">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="page-title">⚙️ Configurações</div>
+          <div class="page-sub">Configurações gerais da rifa (somente administrador)</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Informações da rifa</div>
+        <div class="form-grid">
+          <div class="fg"><label>Nome da rifa *</label><input id="cfgName" placeholder="Ex: Rifa especial Fim de ano"></div>
+          <div class="fg"><label>Prêmio principal *</label><input id="cfgPrize" placeholder="Ex: Jogo de Taças + Assadeira Marinex"></div>
+          <div class="fg"><label>Quantidade de números</label><input type="number" id="cfgTotal" placeholder="120" min="10" max="10000"></div>
+          <div class="fg"><label>Valor por número (R$)</label><input type="number" id="cfgPrice" placeholder="5.00" step="0.01"></div>
+          <div class="fg"><label>Data do sorteio</label><input type="date" id="cfgDate"></div>
+          <div class="fg"><label>Chave Pix</label><input id="cfgPix" placeholder="13997207363"></div>
+          <div class="fg"><label>Nome do Recebedor (Pix)</label><input id="cfgPixName" placeholder="Opcional"></div>
+          <div class="fg"><label>Nome do organizador</label><input id="cfgOrg" placeholder="Jovens e Adolescentes"></div>
+          <div class="fg"><label>Frase antes do organizador</label><input id="cfgMotto" placeholder="Em prol departamento"></div>
+          <div class="fg full"><label>Descrição / Regulamento</label><textarea id="cfgDesc" placeholder="1° Prêmio: Jogo de taças com borda dourada 340ml | 2° Prêmio: Assadeira de vidro Marinex 1,3L"></textarea></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="saveConfig()">💾 Salvar Configurações</button>
+          <button class="btn btn-red btn-sm" onclick="confirmReset()">⚠️ Resetar Números</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Recibo oculto para PDF (RAIZ: sempre disponível independente da aba ativa) -->
+<div id="recDocWrap" style="position:fixed;top:-9999px;left:-9999px;width:480px;padding:16px;background:#fff"></div>
+
+<!-- MODAL: info do número -->
+<div class="modal-bg" id="numInfoModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('numInfoModal')">×</button>
+    <h3 id="numInfoTitle">Número</h3>
+    <div id="numInfoContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL: Confirmação Customizada (substitui confirm() do navegador) -->
+<div class="modal-bg" id="confirmModal" style="align-items:center">
+  <div class="modal" style="max-width:360px;padding:32px 28px;text-align:center;position:relative;overflow:hidden">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#dc2626,#f87171)"></div>
+    <div style="font-size:44px;margin-bottom:12px" id="confirmIcon">⚠️</div>
+    <h3 id="confirmTitle" style="font-size:18px;font-weight:900;margin-bottom:8px;color:var(--text)">Confirmar exclusão</h3>
+    <p id="confirmText" style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:24px"></p>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline" style="flex:1;padding:12px" onclick="closeConfirm()">Cancelar</button>
+      <button id="confirmOkBtn" class="btn" style="flex:1;padding:12px;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;border:none;font-weight:800;border-radius:var(--radius);font-family:var(--font);cursor:pointer" onclick="_confirmCallback && _confirmCallback()">🗑️ Sim, excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Esqueci minha senha -->
+<div class="modal-bg" id="forgotPassModal">
+  <div class="modal" style="max-width:360px;padding:32px 28px;text-align:center;position:relative;overflow:hidden">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#7c3aed,#a78bfa)"></div>
+    <div style="font-size:44px;margin-bottom:12px">🔐</div>
+    <h3 style="font-size:18px;font-weight:900;margin-bottom:8px;color:var(--text)">Redefinir senha</h3>
+    <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px">Digite seu e-mail cadastrado. Vamos enviar um link de redefinição de senha.</p>
+    <div class="form-group" style="text-align:left;margin-bottom:16px">
+      <label>E-mail</label>
+      <input type="email" id="forgotEmail" placeholder="seu@email.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')sendForgotEmail()">
+    </div>
+    <div id="forgotMsg" style="font-size:12px;color:var(--green2);min-height:18px;margin-bottom:12px"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline" style="flex:1;padding:12px" onclick="closeModal('forgotPassModal')">Cancelar</button>
+      <button class="btn btn-purple" style="flex:1;padding:12px" onclick="sendForgotEmail()">📧 Enviar link</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Pós-Venda (Comemoração) -->
+<div class="modal-bg" id="postSaleModal">
+  <div class="modal" style="max-width:420px;text-align:center;padding:32px 28px">
+    <div style="font-size:52px;margin-bottom:8px">🎉</div>
+    <h3 style="font-size:20px;margin-bottom:6px;color:var(--gold2)">Venda Registrada!</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:24px">Agora engaje o comprador e divulgue a rifa atualizada para bombar as vendas!</p>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+      <button class="btn btn-green" style="font-size:14px;padding:12px" onclick="postSaleWhatsApp()">
+        💬 Enviar Recibo no WhatsApp
+      </button>
+      <button class="btn btn-gold" style="font-size:14px;padding:12px" onclick="postSaleDownloadArt()">
+        📸 Baixar Arte e Postar nos Stories
+      </button>
+      <button class="btn btn-outline" style="font-size:14px;padding:12px" onclick="postSalePDF()">
+        📄 Baixar Recibo em PDF
+      </button>
+    </div>
+
+    <div style="background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.25);border-radius:12px;padding:12px 14px;margin-bottom:20px;text-align:left">
+      <div style="font-size:11px;font-weight:800;color:var(--gold2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">💡 Dica de Vendas</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.5">Envie a arte nos stories e no <strong>grupo dos jovens e adolescentes</strong> para aumentar as vendas!</div>
+    </div>
+
+    <button class="btn btn-outline btn-sm" onclick="closeModal('postSaleModal')" style="width:100%">
+      Fechar
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT — FIRESTORE VERSION
+     ============================================================ -->
+<script>
+// ===== STATE =====
+let FB = null;
+let currentUser = null;
+let currentRecFilter = 'all'; // 'all' | 'paid' | 'reserved'
+let currentUserData = null;
+let config = {
+  name: 'Rifa especial Fim de ano',
+  prize: '1° Jogo de taças | 2° Assadeira Marinex',
+  total: 120,
+  price: 5,
+  date: '2026-12-20',
+  pix: '13997207363',
+  pixname: '',
+  org: 'Jovens e Adolescentes',
+  motto: 'Em prol departamento',
+  desc: '1° Prêmio: jogo de taças com borda dourada 340ml | 2° Prêmio: Assadeira de vidro Marinex 1,3Litros'
+};
+let numbers = {};       // { numStr: {status, buyerId, sellerUid, sellerName} }
+let allSales = [];
+let currentSelected = [];
+let currentSaleForReceipt = null;
+
+// Firestore listeners
+let unsubNumbers = null;
+let unsubSales = null;
+let unsubConfig = null;
+
+// ===== FIREBASE INIT =====
+document.addEventListener('fb-ready', () => {
+  FB = window._FB;
+  FB.onAuthStateChanged(FB.auth, async user => {
+    if (user) {
+      currentUser = user;
+      const ok = await loadUserData(user.uid);
+      if (ok) showApp();
+    } else {
+      currentUser = null;
+      currentUserData = null;
+      detachListeners();
+      showAuth();
+    }
+  });
+});
+if (window._fbReady) document.dispatchEvent(new Event('fb-ready'));
+
+// ===== AUTH UI =====
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('loginForm').style.display = tab==='login'?'':'none';
+  document.getElementById('registerForm').style.display = tab==='register'?'':'none';
+  document.getElementById('authErr').style.display = 'none';
+}
+
+function showAuthErr(msg) {
+  const el = document.getElementById('authErr');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  if (!email||!pass) { showAuthErr('Preencha e-mail e senha'); return; }
+  try {
+    await FB.signInWithEmailAndPassword(FB.auth, email, pass);
+  } catch(e) {
+    const msgs = { 'auth/invalid-credential':'E-mail ou senha incorretos', 'auth/user-not-found':'Usuário não encontrado', 'auth/wrong-password':'Senha incorreta' };
+    showAuthErr(msgs[e.code]||'Erro: '+e.message);
+  }
+}
+
+async function doRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass  = document.getElementById('regPass').value;
+  if (!name||!email||!pass) { showAuthErr('Preencha todos os campos obrigatórios'); return; }
+  if (pass.length < 6) { showAuthErr('Senha deve ter no mínimo 6 caracteres'); return; }
+  try {
+    const cred = await FB.createUserWithEmailAndPassword(FB.auth, email, pass);
+    // Novos cadastros pelo painel do vendedor SEMPRE criam conta de vendedor.
+    // Contas de Admin só podem ser criadas pelo admin.html com a Chave Mestre.
+    await FB.setDoc(FB.doc(FB.db,'users',cred.user.uid), {
+      name, phone, email, role: 'seller',
+      createdAt: Date.now(), sales: 0
+    });
+  } catch(e) {
+    showAuthErr(e.code==='auth/email-already-in-use'?'E-mail já cadastrado':'Erro: '+e.message);
+  }
+}
+
+async function doLogout() {
+  const pm = document.getElementById('profileMenu');
+  if (pm) pm.style.display = 'none';
+  await releaseAllSelected();
+  detachListeners();
+  await FB.signOut(FB.auth);
+}
+
+function toggleProfileMenu() {
+  const m = document.getElementById('profileMenu');
+  if (!m) return;
+  m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+
+function openForgotPass() {
+  const email = document.getElementById('loginEmail')?.value || '';
+  const fe = document.getElementById('forgotEmail');
+  if (fe && email) fe.value = email;
+  const msg = document.getElementById('forgotMsg');
+  if (msg) msg.textContent = '';
+  document.getElementById('forgotPassModal').classList.add('open');
+}
+
+async function sendForgotEmail() {
+  const email = document.getElementById('forgotEmail')?.value.trim();
+  const msg   = document.getElementById('forgotMsg');
+  if (!email) { if(msg) msg.textContent = 'Digite seu e-mail.'; return; }
+  try {
+    await FB.sendPasswordResetEmail(FB.auth, email);
+    if (msg) { msg.style.color = 'var(--green2)'; msg.textContent = '✅ Link enviado! Verifique sua caixa de entrada.'; }
+  } catch(e) {
+    if (msg) { msg.style.color = '#f87171'; msg.textContent = 'Erro: ' + e.message; }
+  }
+}
+
+async function sendPasswordReset() {
+  const pm = document.getElementById('profileMenu');
+  if (pm) pm.style.display = 'none';
+  const email = FB.auth.currentUser?.email;
+  if (!email) { toast('Usuário sem e-mail cadastrado', 'err'); return; }
+  try {
+    await FB.sendPasswordResetEmail(FB.auth, email);
+    toast('📧 Link de redefinição enviado para ' + email, 'ok');
+  } catch(e) { toast('Erro: ' + e.message, 'err'); }
+}
+
+// ===== USER DATA =====
+async function loadUserData(uid) {
+  const snap = await FB.getDoc(FB.doc(FB.db,'users',uid));
+  if (!snap.exists()) {
+    // Conta excluída ou não encontrada — força logout imediato
+    await FB.signOut(FB.auth);
+    showAuthErr('Conta desativada ou excluída. Entre em contato com o administrador.');
+    return false;
+  }
+  currentUserData = snap.data();
+  return true;
+}
+
+function isAdmin() { return currentUserData?.role === 'admin'; }
+
+// ===== SHOW APP =====
+function showApp() {
+  // Admin também vê o painel do vendedor (sem redirecionamento forçado)
+  // O botão "Painel Admin" no menu lateral dá acesso ao backoffice
+
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  const name = currentUserData.name || '—';
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarRole').textContent = isAdmin() ? '👑 Administrador' : '👤 Vendedor';
+  document.getElementById('sidebarAvatar').textContent = name.charAt(0).toUpperCase();
+
+  if (isAdmin()) {
+    const an = document.getElementById('adminNav');
+    if (an) an.style.display = 'block';
+    const ma = document.getElementById('mn-admin');
+    if (ma) ma.style.display = 'flex';
+  }
+
+  listenConfig();
+  listenNumbers();
+  listenSales();
+  recoverMyCart();
+  goPage('dashboard');
+}
+
+// Recupera números que ficaram travados como 'selecting' do usuário atual
+async function recoverMyCart() {
+  try {
+    const q = FB.query(
+      FB.collection(FB.db,'numbers'),
+      FB.where('status','==','selecting'),
+      FB.where('sellerUid','==',currentUser.uid)
+    );
+    const snap = await FB.getDocs(q);
+    if (snap.empty) return;
+    const recovered = [];
+    snap.forEach(d => { recovered.push(d.id); });
+    currentSelected = [...new Set([...currentSelected, ...recovered])];
+    updateSelectedDisplay();
+    if (recovered.length > 0) {
+      toast(`🔄 ${recovered.length} número(s) do seu carrinho anterior foram recuperados. Clique para desmarcar.`, 'info');
+    }
+  } catch(e) { /* silencioso */ }
+}
+
+function showAuth() {
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function detachListeners() {
+  if (unsubNumbers) { unsubNumbers(); unsubNumbers=null; }
+  if (unsubSales)   { unsubSales();   unsubSales=null;   }
+  if (unsubConfig)  { unsubConfig();  unsubConfig=null;  }
+}
+
+// ===== NAVIGATION =====
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item,.mob-btn').forEach(b=>b.classList.remove('active'));
+  const page = document.getElementById('page-'+id);
+  if (page) page.classList.add('active');
+  ['ni-','mn-'].forEach(pre=>{ const el=document.getElementById(pre+id); if(el)el.classList.add('active'); });
+
+  if (id==='dashboard') renderDashboard();
+  if (id==='numeros')   renderSelGrid();
+  if (id==='vender')  { renderSelGrid(); fillSaleForm(); }
+  if (id==='recibo')    searchReceipts();
+  if (id==='gerir')     renderGerirVendas();
+  if (id==='admin')     renderAdmin();
+  if (id==='template')  loadSellerArt();
+  if (id==='config')    fillConfig();
+}
+
+// ===== CONFIG (FIRESTORE) =====
+function listenConfig() {
+  if (unsubConfig) unsubConfig();
+  unsubConfig = FB.onSnapshot(FB.doc(FB.db,'config','main'), snap => {
+    if (snap.exists()) config = snap.data();
+    updateDashHeader();
+    updatePixBanner();
+    refreshAllArtPreviews();
+  });
+}
+
+async function saveConfig() {
+  const newTotal = parseInt(document.getElementById('cfgTotal').value)||120;
+  const oldTotal = config.total||100;
+  config = {
+    name:    document.getElementById('cfgName').value.trim()||'Minha Rifa',
+    prize:   document.getElementById('cfgPrize').value.trim(),
+    total:   newTotal,
+    price:   parseFloat(document.getElementById('cfgPrice').value)||0,
+    date:    document.getElementById('cfgDate').value,
+    pix:     document.getElementById('cfgPix').value.trim(),
+    pixname: document.getElementById('cfgPixName').value.trim(),
+    org:     document.getElementById('cfgOrg').value.trim(),
+    motto:   document.getElementById('cfgMotto').value.trim(),
+    desc:    document.getElementById('cfgDesc').value.trim()
+  };
+  await FB.setDoc(FB.doc(FB.db,'config','main'), config);
+  if (newTotal !== oldTotal) await initNumbers(newTotal, false);
+  refreshAllArtPreviews();
+  toast('Configurações salvas!','ok');
+}
+
+function fillConfig() {
+  ['Name','Prize','Total','Price','Date','Pix','PixName','Org','Motto','Desc'].forEach(k=>{
+    const el = document.getElementById('cfg'+k);
+    const key = k.toLowerCase();
+    if (el) el.value = config[key]||'';
+  });
+  document.getElementById('cfgTotal').value = config.total||120;
+  document.getElementById('cfgPrice').value = config.price||0;
+}
+
+async function initNumbers(total, forceReset = false) {
+  toast(forceReset ? 'Reiniciando números...' : 'Atualizando números...','info');
+  const existing = new Set();
+  if (!forceReset) {
+    const snap = await FB.getDocs(FB.collection(FB.db,'numbers'));
+    snap.forEach(d => existing.add(d.id));
+  }
+  const ops = [];
+  for (let i=1; i<=total; i++) {
+    const k = String(i).padStart(2,'0');
+    if (forceReset || !existing.has(k)) {
+      ops.push({ type:'set', id:k });
+    }
+  }
+  for (let i=0; i<ops.length; i+=400) {
+    const batch = FB.writeBatch(FB.db);
+    ops.slice(i, i+400).forEach(op => {
+      batch.set(FB.doc(FB.db,'numbers',op.id), { status:'available' });
+    });
+    await batch.commit();
+  }
+  toast(forceReset ? 'Números reiniciados!' : 'Números sincronizados!','info');
+}
+
+async function confirmReset() {
+  if (!confirm('⚠️ ATENÇÃO: Isso vai APAGAR todos os números e vendas. Continuar?')) return;
+  // Delete all sales
+  const salesSnap = await FB.getDocs(FB.collection(FB.db,'sales'));
+  const batch = FB.writeBatch(FB.db);
+  salesSnap.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+  // Reinit numbers (full reset)
+  await initNumbers(config.total||120, true);
+  toast('Sistema resetado!','info');
+}
+
+// ===== NUMBERS LISTENER (FIRESTORE) =====
+function listenNumbers() {
+  if (unsubNumbers) unsubNumbers();
+  unsubNumbers = FB.onSnapshot(FB.collection(FB.db,'numbers'), snap => {
+    snap.forEach(d => { numbers[d.id] = d.data(); });
+    // Also remove numbers not in snap (if reset)
+    const ids = new Set(snap.docs.map(d=>d.id));
+    Object.keys(numbers).forEach(k=>{ if(!ids.has(k)) delete numbers[k]; });
+    if (Object.keys(numbers).length === 0) initNumbers(config.total||100);
+    renderDashboard();
+    renderSelGrid();
+    updateSidebar();
+    // Atualiza arte em tempo real em todas as páginas
+    refreshAllArtPreviews();
+  });
+}
+
+function listenSales() {
+  if (unsubSales) unsubSales();
+  // Admin vê todas as vendas; vendedor só vê as próprias (evita erro de permissão)
+  const salesRef = FB.collection(FB.db,'sales');
+  const q = isAdmin()
+    ? salesRef
+    : FB.query(salesRef, FB.where('sellerUid','==', currentUser.uid));
+  unsubSales = FB.onSnapshot(q, snap => {
+    allSales = [];
+    snap.forEach(d => { allSales.push({...d.data(), id:d.id}); });
+    allSales.sort((a,b)=>b.date-a.date);
+    searchReceipts();
+    if (document.getElementById('page-admin')?.classList.contains('active')) renderAdmin();
+    updateSidebar();
+  }, err => {
+    console.warn('Sales listener:', err.message);
+    toast('Erro de permissão. Verifique as regras do Firestore.','err');
+  });
+}
+
+// ===== STATS =====
+function getStats() {
+  const vals = Object.values(numbers);
+  const total = Math.max(config.total || 100, vals.length, 1);
+  const sold = vals.filter(n=>n.status==='sold').length;
+  const reserved = vals.filter(n=>n.status==='reserved').length;
+  const avail = Math.max(0, total - sold - reserved);
+  const revenue = sold * (config.price||0);
+  return {total,sold,reserved,avail,revenue};
+}
+
+function updateSidebar() {
+  const mine = allSales.filter(s=>s.sellerUid===currentUser?.uid);
+  const count = mine.reduce((a,s)=>a+(s.nums||[]).length,0);
+  document.getElementById('sidebarSales').textContent = count>0?`${count} cota(s) vendida(s)`:'';
+}
+
+// ===== DASHBOARD =====
+function updateDashHeader() {
+  document.getElementById('dashTitle').textContent = config.name || '🎟️ Rifa';
+  document.getElementById('dashSub').textContent = config.prize ? `🏆 Prêmio: ${config.prize}` : 'Configure em ⚙️ Configurações';
+}
+
+function renderDashboard() {
+  const st = getStats();
+  updateDashHeader();
+  document.getElementById('stTotal').textContent = st.total;
+  document.getElementById('stSold').textContent = st.sold;
+  document.getElementById('stAvail').textContent = st.avail;
+  document.getElementById('stRev').textContent = 'R$'+st.revenue.toLocaleString('pt-BR',{minimumFractionDigits:2});
+  const pct = st.total>0?Math.round((st.sold/st.total)*100):0;
+  document.getElementById('progPct').textContent = pct+'%';
+  document.getElementById('progFill').style.width = pct+'%';
+  document.getElementById('progDetail').textContent = `${st.sold} / ${st.total} cotas vendidas`;
+  renderNumGrid('dashGrid',false,'all');
+}
+
+function filterGrid(f,btn) {
+  document.querySelectorAll('.nf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderNumGrid('dashGrid',false,f);
+}
+
+function renderNumGrid(elId, selectable, filter) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML='';
+  const sorted = Object.keys(numbers).sort((a,b)=>parseInt(a)-parseInt(b));
+  sorted.forEach(num=>{
+    const data = numbers[num];
+    // 'selecting' por outro vendedor é tratado como 'available' (não polui o mapa)
+    const isMine = currentSelected.includes(num) ||
+                   (data.status==='selecting' && data.sellerUid===currentUser?.uid);
+    const effectiveStatus = isMine ? 'my-selected'
+      : (data.status==='selecting' ? 'available' : (data.status||'available'));
+
+    if (filter==='sold'      && effectiveStatus!=='sold')      return;
+    if (filter==='available' && effectiveStatus!=='available') return;
+    if (filter==='reserved'  && effectiveStatus!=='reserved')  return;
+
+    const div = document.createElement('div');
+    div.className='nc ' + effectiveStatus;
+    div.textContent=num;
+
+    if (isMine) {
+      div.title = 'No seu carrinho — clique para remover';
+      if (selectable) div.onclick = ()=>deselectNum(num);
+    } else if (selectable && effectiveStatus==='available') {
+      div.onclick = ()=>selectNum(num);
+    } else if (!selectable && (effectiveStatus==='sold'||effectiveStatus==='reserved')) {
+      div.title = 'Clique para ver detalhes';
+      div.onclick = ()=>showNumInfo(num, data);
+    } else {
+      div.style.cursor='default';
+    }
+    el.appendChild(div);
+  });
+}
+
+// ===== SELECT NUMBERS =====
+function renderSelGrid() {
+  const el=document.getElementById('selGrid');
+  if(!el)return;
+  el.innerHTML='';
+  const sorted=Object.keys(numbers).sort((a,b)=>parseInt(a)-parseInt(b));
+  sorted.forEach(num=>{
+    const data=numbers[num];
+    const div=document.createElement('div');
+    div.className='nc';
+    div.id='nc_'+num;
+    // É "meu" se: está em currentSelected OU se status=selecting e sellerUid é meu
+    const isMine = currentSelected.includes(num) ||
+                   (data.status==='selecting' && data.sellerUid===currentUser?.uid);
+    if (isMine) {
+      div.classList.add('my-selected');
+      div.title = 'No seu carrinho — clique para desmarcar';
+      div.onclick = () => deselectNum(num);
+    } else {
+      const isUnavailable = data.status === 'sold' || data.status === 'reserved';
+      if (!isUnavailable) {
+        div.classList.add('available');
+        div.onclick = () => selectNum(num);
+      } else {
+        div.classList.add(data.status);
+        div.title = data.status === 'sold' ? 'Vendido' : 'Reservado por outro comprador';
+      }
+    }
+    div.textContent=num;
+    el.appendChild(div);
+  });
+  updateSelectedDisplay();
+}
+
+async function selectNum(num) {
+  // Optimistic UI: update locally first for instant feedback
+  if (currentSelected.includes(num)) {
+    deselectNum(num);
+    return;
+  }
+  const el = document.getElementById('nc_'+num);
+  if (el) {
+    el.classList.remove('available');
+    el.classList.add('my-selected');
+    el.onclick = () => deselectNum(num);
+    el.title = 'No seu carrinho — clique para desmarcar';
+  }
+  currentSelected.push(num);
+  updateSelectedDisplay();
+  try {
+    const snap = await FB.getDoc(FB.doc(FB.db,'numbers',num));
+    const sData = snap.data();
+    if (!snap.exists() || sData?.status === 'sold' || sData?.status === 'reserved') {
+      // Revert optimistic update
+      if (el) { el.classList.remove('my-selected'); el.classList.add('available'); el.onclick = () => selectNum(num); }
+      currentSelected = currentSelected.filter(n => n !== num);
+      updateSelectedDisplay();
+      toast('Número já reservado ou vendido!','err');
+      return;
+    }
+    await FB.updateDoc(FB.doc(FB.db,'numbers',num),{
+      status:'selecting',
+      sellerUid: currentUser.uid,
+      sellerName: currentUserData.name
+    });
+  } catch(e) {
+    // Revert on error
+    if (el) { el.classList.remove('my-selected'); el.classList.add('available'); el.onclick = () => selectNum(num); }
+    currentSelected = currentSelected.filter(n => n !== num);
+    updateSelectedDisplay();
+    toast('Erro: '+e.message,'err');
+  }
+}
+
+async function deselectNum(num) {
+  // Optimistic UI: update locally first for instant feedback
+  const el = document.getElementById('nc_'+num);
+  if (el) {
+    el.classList.remove('my-selected');
+    el.classList.add('available');
+    el.onclick = () => selectNum(num);
+    el.title = '';
+  }
+  currentSelected = currentSelected.filter(n => n !== num);
+  updateSelectedDisplay();
+  try {
+    await FB.updateDoc(FB.doc(FB.db,'numbers',num),{status:'available',sellerUid:null,sellerName:null});
+  } catch(e){ toast('Erro ao desmarcar: '+e.message,'err'); }
+}
+
+async function clearMySelection() {
+  const batch=FB.writeBatch(FB.db);
+  currentSelected.forEach(num=>{
+    batch.update(FB.doc(FB.db,'numbers',num),{status:'available',sellerUid:null,sellerName:null});
+  });
+  await batch.commit();
+  currentSelected=[];
+  updateSelectedDisplay();
+}
+
+async function releaseAllSelected() {
+  if (!currentSelected.length) return;
+  try {
+    const batch=FB.writeBatch(FB.db);
+    currentSelected.forEach(num=>{
+      batch.update(FB.doc(FB.db,'numbers',num),{status:'available',sellerUid:null,sellerName:null});
+    });
+    await batch.commit();
+    currentSelected=[];
+  } catch(e){}
+}
+
+function updateSelectedDisplay() {
+  const disp = document.getElementById('selectedDisplay');
+  const sorted = [...currentSelected].sort((a,b) => parseInt(a)-parseInt(b));
+  if (!disp) return;
+
+  if (sorted.length === 0) {
+    disp.innerHTML = '<span class="sel-hint">👆 Toque nos números verdes acima para selecionar</span>';
+  } else {
+    disp.innerHTML = sorted.map(n =>
+      `<span class="num-tag">${n}<span class="num-tag-remove" onclick="deselectNum('${n}')">&times;</span></span>`
+    ).join('');
+  }
+
+  // Total
+  const st = document.getElementById('saleTotal');
+  if (st) {
+    const total = sorted.length * (config.price || 0);
+    st.textContent = sorted.length > 0
+      ? `${sorted.length} número(s) • Total: R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}`
+      : '';
+  }
+
+  // Mostrar/ocultar botão Continuar (form só abre no clique)
+  const contBtn = document.getElementById('continueBtn');
+  if (contBtn) contBtn.style.display = sorted.length > 0 ? 'block' : 'none';
+
+  // Se a seleção zerar, esconder form também
+  if (sorted.length === 0) {
+    const formSec = document.getElementById('saleFormSection');
+    if (formSec) formSec.style.display = 'none';
+  }
+}
+
+function revealSaleForm() {
+  const formSec = document.getElementById('saleFormSection');
+  if (!formSec) return;
+  formSec.style.display = 'block';
+  setTimeout(() => formSec.scrollIntoView({behavior:'smooth', block:'start'}), 80);
+}
+
+// ===== NUM INFO MODAL =====
+function showNumInfo(num, data) {
+  // allSales only contains sales visible to this user (own sales or admin sees all)
+  const sale = allSales.find(s=>(s.nums||[]).includes(num));
+
+  document.getElementById('numInfoTitle').textContent = `Número ${num}`;
+
+  if (sale) {
+    // Full details — own sale or admin
+    document.getElementById('numInfoContent').innerHTML = `
+      <div style="line-height:2.4;font-size:14px">
+        <div>👤 <strong>${sale.buyer}</strong></div>
+        <div>📞 ${sale.phone}</div>
+        ${sale.cpf?`<div>🪪 ${sale.cpf}</div>`:''}
+        <div>💳 ${sale.payMethod}</div>
+        <div>📅 ${new Date(sale.date).toLocaleString('pt-BR')}</div>
+        <div>${sale.payStatus==='paid'?'✅ Pago':'⏳ Aguardando Pagamento'}</div>
+        <div style="margin-top:8px"><span class="badge badge-gold">Vendedor: ${sale.sellerName||'—'}</span></div>
+      </div>`;
+  } else {
+    // Simplified — another vendor's sale (security: no personal data shown)
+    const status = data.status==='sold' ? '🔴 Vendido (Pago)' : '🟡 Aguardando Pagamento';
+    document.getElementById('numInfoContent').innerHTML = `
+      <div style="line-height:2.4;font-size:14px">
+        <div>${status}</div>
+        ${data.sellerName ? `<div style="margin-top:8px"><span class="badge badge-gold">Vendedor: ${data.sellerName}</span></div>` : ''}
+        <div style="margin-top:12px;color:var(--text3);font-size:12px;font-style:italic">
+          Os dados do comprador são visíveis apenas para o vendedor responsável.
+        </div>
+      </div>`;
+  }
+  document.getElementById('numInfoModal').classList.add('open');
+}
+
+// ===== FILL SALE FORM =====
+function fillSaleForm() {
+  const el = document.getElementById('saleSellerName');
+  if (el) el.value = currentUserData?.name || '—';
+  updateSelectedDisplay();
+}
+
+// ===== REGISTER SALE (FIRESTORE) =====
+async function registerSale() {
+  const buyer=document.getElementById('buyerName').value.trim();
+  const phone=document.getElementById('buyerPhone').value.trim();
+  const cpf=document.getElementById('buyerCPF').value.trim();
+  const payMethod=document.getElementById('payMethod').value;
+  const payStatus=document.getElementById('payStatus').value;
+  const notes=document.getElementById('saleNotes').value.trim();
+
+  if (!buyer||!phone){toast('Preencha nome e telefone!','err');return;}
+  if (currentSelected.length===0){toast('Nenhum número selecionado!','err');return;}
+
+  const nums=[...currentSelected].sort((a,b)=>parseInt(a)-parseInt(b));
+  const saleData={
+    buyer,phone,cpf,nums,payMethod,payStatus,notes,
+    sellerUid:currentUser.uid, sellerName:currentUserData.name,
+    date:Date.now()
+  };
+
+  try {
+    // Write sale to Firestore
+    const saleRef=await FB.addDoc(FB.collection(FB.db,'sales'),saleData);
+    // Update number statuses
+    const batch=FB.writeBatch(FB.db);
+    nums.forEach(n=>{
+      batch.update(FB.doc(FB.db,'numbers',n),{
+        status:payStatus==='paid'?'sold':'reserved',
+        buyerId:saleRef.id,
+        sellerUid:currentUser.uid,
+        sellerName:currentUserData.name
+      });
+    });
+    await batch.commit();
+    // Update seller sales count
+    await FB.updateDoc(FB.doc(FB.db,'users',currentUser.uid),{
+      sales:(currentUserData.sales||0)+nums.length
+    });
+    currentUserData.sales=(currentUserData.sales||0)+nums.length;
+
+    currentSelected=[];
+    updateSelectedDisplay();
+    ['buyerName','buyerPhone','buyerCPF','saleNotes'].forEach(id=>document.getElementById(id).value='');
+    currentSaleForReceipt={...saleData,id:saleRef.id};
+    toast(`Venda registrada! ${nums.length} número(s)✅`,'ok');
+    // Show post-sale celebration popup
+    document.getElementById('postSaleModal').classList.add('open');
+  } catch(e){ toast('Erro: '+e.message,'err'); }
+}
+
+// ===== RECEIPTS =====
+let _openDrawerId = null;
+
+function setRecFilter(f, btn) {
+  currentRecFilter = f;
+  document.querySelectorAll('#page-recibo .nf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  searchReceipts();
+}
+
+function searchReceipts() {
+  const q = (document.getElementById('recSearch')?.value || '').toLowerCase().trim();
+  let results = allSales;
+  if (!isAdmin()) results = results.filter(s => s.sellerUid === currentUser?.uid);
+  if (currentRecFilter === 'paid')     results = results.filter(s => s.payStatus === 'paid');
+  if (currentRecFilter === 'reserved') results = results.filter(s => s.payStatus !== 'paid');
+  if (q) results = results.filter(s =>
+    (s.buyer||'').toLowerCase().includes(q) ||
+    (s.phone||'').includes(q) ||
+    (s.nums||[]).some(n => n.includes(q))
+  );
+
+  const el = document.getElementById('recResults');
+  if (!el) return;
+
+  if (!results.length) {
+    el.innerHTML = '<div class="empty-state"><span class="es-icon">🧾</span><p>Nenhuma venda encontrada</p></div>';
+    return;
+  }
+
+  el.innerHTML = results.slice(0,50).map(s => {
+    const payIcon = s.payMethod === 'Pix' ? '📲' : s.payMethod === 'Dinheiro' ? '💵' : '💳';
+    const isOpen = _openDrawerId === s.id;
+    const total = (s.nums||[]).length * (config.price||0);
+    const receipt = buildReceiptHTML(s);
+    return `
+    <div class="sale-row" id="row-${s.id}" style="cursor:pointer;padding:0;overflow:hidden">
+      <!-- Header clicavel -->
+      <div onclick="toggleReceiptDrawer('${s.id}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px">
+        <div>
+          <div style="font-weight:700;font-size:14px">${s.buyer}</div>
+          <div style="color:var(--text2);font-size:12px;margin-top:3px">
+            ${payIcon} ${s.payMethod} &bull; ${(s.nums||[]).length} nº &bull; ${new Date(s.date).toLocaleDateString('pt-BR')} &bull; ${s.sellerName||'—'}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span class="badge badge-${s.payStatus==='paid'?'green':'gold'}">${s.payStatus==='paid'?'Pago':'Reservado'}</span>
+          <span style="color:var(--text3);font-size:18px;transition:.2s;transform:rotate(${isOpen?'180deg':'0deg'})">▾</span>
+        </div>
+      </div>
+
+      <!-- Gaveta inline -->
+      <div id="drawer-${s.id}" style="display:${isOpen?'block':'none'};border-top:1px solid var(--border2);background:var(--bg2);padding:16px">
+        <!-- Recibo mini -->
+        <div style="background:#fff;border-radius:10px;padding:14px;margin-bottom:14px;color:#111;font-size:12px;line-height:1.9">
+          ${receipt}
+        </div>
+
+        <!-- Ações -->
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <button class="btn btn-green" style="font-size:12px;padding:8px 14px" onclick="downloadReceiptPDFById('${s.id}')">📄 PDF</button>
+          <button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="whatsappReceiptById('${s.id}')">💬 WhatsApp</button>
+        </div>
+
+        <!-- Gestão da venda -->
+        <div style="border-top:1px solid var(--border2);padding-top:12px">
+          <div style="font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Gerenciar Venda</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            ${s.payStatus !== 'paid' ? `<button class="btn btn-gold" style="font-size:12px;padding:8px 14px" onclick="updateSaleStatus('${s.id}','paid')">✅ Marcar como Pago</button>` : ''}
+            ${s.payStatus === 'paid' ? `<button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="updateSaleStatus('${s.id}','reserved')">⏳ Marcar como Reservado</button>` : ''}
+            <button class="btn btn-red" style="font-size:12px;padding:8px 14px;background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.4);color:#e74c3c" onclick="deleteSale('${s.id}')">🗑️ Excluir Venda</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleReceiptDrawer(id) {
+  _openDrawerId = _openDrawerId === id ? null : id;
+  searchReceipts();
+}
+
+function buildReceiptHTML(s) {
+  const total = (s.nums||[]).length * (config.price||0);
+  const footer = 'Obrigado pela participação! 🙌';
+  return `
+    <div style="font-weight:800;font-size:14px;margin-bottom:4px">🎟️ RECIBO DE PARTICIPAÇÃO</div>
+    <div style="font-size:11px;color:#555;margin-bottom:8px">${config.name||''}</div>
+    <hr style="border:0;border-top:1px solid #e0e0e0;margin:6px 0">
+    <div><b>Comprador:</b> ${s.buyer}</div>
+    <div><b>Telefone:</b> ${s.phone}</div>
+    ${s.cpf ? `<div><b>CPF:</b> ${s.cpf}</div>` : ''}
+    <div><b>Vendedor:</b> ${s.sellerName||'—'}</div>
+    <div><b>Pagamento:</b> ${s.payMethod}</div>
+    <div><b>Status:</b> ${s.payStatus==='paid'?'✅ Pago':'⏳ Reservado'}</div>
+    <div><b>Data:</b> ${new Date(s.date).toLocaleString('pt-BR')}</div>
+    <hr style="border:0;border-top:1px solid #e0e0e0;margin:6px 0">
+    <div><b>${(s.nums||[]).length} cota(s):</b> ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(' · ')}</div>
+    ${config.prize ? `<div><b>Prêmio:</b> ${config.prize}</div>` : ''}
+    ${config.pix   ? `<div><b>Pix:</b> ${config.pix}</div>` : ''}
+    ${config.date  ? `<div><b>Sorteio:</b> ${new Date(config.date+'T12:00').toLocaleDateString('pt-BR')}</div>` : ''}
+    <hr style="border:0;border-top:1px solid #e0e0e0;margin:6px 0">
+    <div style="font-size:14px;font-weight:800">Total: R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>
+    <div style="font-size:11px;color:#666;margin-top:4px">${footer}</div>`;
+}
+
+async function downloadReceiptPDFById(id) {
+  const s = allSales.find(x => x.id === id);
+  if (!s) return;
+  currentSaleForReceipt = s;
+  renderReceipt();
+  await downloadReceiptPDF();
+}
+
+function whatsappReceiptById(id) {
+  const s = allSales.find(x => x.id === id);
+  if (!s) { toast('Venda não encontrada','err'); return; }
+  currentSaleForReceipt = s;
+  whatsappReceipt();
+}
+
+async function updateSaleStatus(id, newStatus) {
+  try {
+    const sale = allSales.find(s => s.id === id);
+    if (!sale) return;
+    await FB.updateDoc(FB.doc(FB.db,'sales',id), { payStatus: newStatus });
+    // Update number statuses too
+    const batch = FB.writeBatch(FB.db);
+    (sale.nums||[]).forEach(n => {
+      batch.update(FB.doc(FB.db,'numbers',n), { status: newStatus === 'paid' ? 'sold' : 'reserved' });
+    });
+    await batch.commit();
+    toast(newStatus === 'paid' ? '✅ Marcado como Pago!' : '⏳ Marcado como Reservado!', 'ok');
+  } catch(e) { toast('Erro: ' + e.message, 'err'); }
+}
+
+let _confirmCallback = null;
+
+function showConfirm(text, onConfirm, { title='Confirmar exclusão', icon='⚠️', okLabel='🗑️ Sim, excluir', okStyle='' } = {}) {
+  _confirmCallback = async () => {
+    closeConfirm();
+    await onConfirm();
+  };
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmText').textContent  = text;
+  document.getElementById('confirmIcon').textContent  = icon;
+  const okBtn = document.getElementById('confirmOkBtn');
+  okBtn.textContent = okLabel;
+  if (okStyle) okBtn.style.cssText += okStyle;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+function closeConfirm() {
+  _confirmCallback = null;
+  document.getElementById('confirmModal').classList.remove('open');
+}
+
+async function deleteSale(id) {
+  const sale = allSales.find(s => s.id === id);
+  if (!sale) return;
+
+  showConfirm(
+    `Deseja realmente excluir a venda de "${sale.buyer}"? Os números ${(sale.nums||[]).join(', ')} voltam a ficar disponíveis.`,
+    async () => {
+      // Fecha a gaveta imediatamente (atualização reativa instantânea)
+      _openGerirId = null;
+      renderGerirVendas();
+      try {
+        await FB.deleteDoc(FB.doc(FB.db,'sales',id));
+        const batch = FB.writeBatch(FB.db);
+        (sale.nums||[]).forEach(n => {
+          batch.update(FB.doc(FB.db,'numbers',n), { status:'available', buyerId:null, sellerUid:null, sellerName:null });
+        });
+        await batch.commit();
+        toast('🗑️ Venda excluída! Números devolvidos.', 'ok');
+      } catch(e) { toast('Erro ao excluir: ' + e.message, 'err'); }
+    }
+  );
+}
+
+function renderReceipt() {
+  const s = currentSaleForReceipt;
+  if (!s) return;
+  const total = (s.nums||[]).length * (config.price||0);
+  const footer = 'Obrigado pela participação! 🙌';
+  const wrap = document.getElementById('recDocWrap');
+  if (!wrap) return;
+  wrap.innerHTML = `
+    <div class="receipt-doc" id="recDoc" style="background:#fff;padding:20px;font-family:Arial,sans-serif;font-size:13px;color:#111;line-height:1.8">
+      <h2 style="margin:0 0 4px;font-size:16px">🎟️ RECIBO DE PARTICIPAÇÃO</h2>
+      <div style="font-size:12px;color:#555;margin-bottom:10px">${config.name||''}</div>
+      <hr style="border:0;border-top:1px solid #ddd;margin:8px 0">
+      <div class="rec-row"><span class="rl">Comprador</span><span class="rv">${s.buyer}</span></div>
+      <div class="rec-row"><span class="rl">Telefone</span><span class="rv">${s.phone}</span></div>
+      ${s.cpf?`<div class="rec-row"><span class="rl">CPF</span><span class="rv">${s.cpf}</span></div>`:''}
+      <div class="rec-row"><span class="rl">Vendedor</span><span class="rv">${s.sellerName||'—'}</span></div>
+      <div class="rec-row"><span class="rl">Pagamento</span><span class="rv">${s.payMethod}</span></div>
+      <div class="rec-row"><span class="rl">Status</span><span class="rv" style="color:${s.payStatus==='paid'?'#059669':'#d97706'}">${s.payStatus==='paid'?'✅ Pago':'⏳ Reservado'}</span></div>
+      <div class="rec-row"><span class="rl">Data</span><span class="rv">${new Date(s.date).toLocaleString('pt-BR')}</span></div>
+      <hr style="border:0;border-top:1px solid #ddd;margin:8px 0">
+      <div class="rec-row"><span class="rl">Cotas</span><span class="rv">${(s.nums||[]).length}</span></div>
+      <div class="rec-nums" style="margin:4px 0"><strong>Números:</strong> ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(' · ')}</div>
+      ${config.prize?`<div class="rec-row"><span class="rl">Prêmio</span><span class="rv">${config.prize}</span></div>`:''}
+      ${config.pix?`<div class="rec-row"><span class="rl">Pix</span><span class="rv">${config.pix}</span></div>`:''}
+      ${config.date?`<div class="rec-row"><span class="rl">Sorteio</span><span class="rv">${new Date(config.date+'T12:00').toLocaleDateString('pt-BR')}</span></div>`:''}
+      <hr style="border:0;border-top:1px solid #ddd;margin:8px 0">
+      <div class="rec-total" style="font-size:15px;font-weight:800">Total: R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>
+      <div class="rec-foot" style="font-size:11px;color:#666;margin-top:4px">${footer}</div>
+    </div>`;
+}
+
+async function downloadReceiptPDF() {
+  if (!currentSaleForReceipt) { toast('Nenhum recibo selecionado','err'); return; }
+  renderReceipt();
+  await new Promise(r => setTimeout(r, 200));
+  const el = document.getElementById('recDoc');
+  if (!el) { toast('Erro ao gerar recibo','err'); return; }
+  toast('Gerando PDF...','info');
+  const canvas = await html2canvas(el, {scale:2, backgroundColor:'#fff'});
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
+  const w = pdf.internal.pageSize.getWidth();
+  const h = (canvas.height*w)/canvas.width;
+  pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,w,h);
+  pdf.save(`recibo_${(currentSaleForReceipt?.buyer||'').replace(/\s/g,'_')}.pdf`);
+  toast('PDF baixado!','ok');
+}
+
+function copyReceiptTxt() {
+  const s = currentSaleForReceipt;
+  if (!s) return;
+  const total = (s.nums||[]).length*(config.price||0);
+  const txt = `🎟️ RECIBO — ${config.name||''}\n\n👤 ${s.buyer}\n📞 ${s.phone}\n💳 ${s.payMethod}\n${s.payStatus==='paid'?'✅ Pago':'⏳ Reservado'}\n\n🔢 ${(s.nums||[]).length} cota(s)\nNúmeros: ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(', ')}\n\n${config.prize?`🏆 Prêmio: ${config.prize}\n`:''}${config.pix?`💠 Pix: ${config.pix}\n`:''}${config.date?`📅 Sorteio: ${new Date(config.date+'T12:00').toLocaleDateString('pt-BR')}\n`:''}\n💰 Total: R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}\n\nObrigado pela participação! 🙌`;
+  navigator.clipboard.writeText(txt).then(() => toast('Copiado!','ok'));
+}
+
+function whatsappReceipt() {
+  const s = currentSaleForReceipt;
+  if (!s) return;
+  const total = (s.nums||[]).length*(config.price||0);
+  const txt = encodeURIComponent(`🎟️ *${config.name||'Rifa'}*\n\n👤 *${s.buyer}*\n📞 ${s.phone}\n💳 ${s.payMethod}\n${s.payStatus==='paid'?'✅ Pago':'⏳ Reservado'}\n\n🔢 ${(s.nums||[]).length} cota(s): ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(', ')}\n${config.prize?`🏆 ${config.prize}\n`:''}${config.pix?`💠 Pix: ${config.pix}\n`:''}\n💰 R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}\n\nObrigado pela participação! 🙌`);
+  window.open(`https://api.whatsapp.com/send?text=${txt}`,'_blank');
+}
+
+// ===== PIX RÁPIDO =====
+function updatePixBanner() {
+  const banner = document.getElementById('pixBanner');
+  const keyEl  = document.getElementById('pixBannerKey');
+  if (!banner || !keyEl) return;
+  const pix     = config.pix     || '';
+  const pixname = config.pixname || '';
+  if (pix) {
+    keyEl.innerHTML = `<span>${pix}</span>${pixname ? ` <span style="font-size:12px;font-weight:700;color:rgba(52,211,153,.75)">&#183; Para: <b>${pixname}</b></span>` : ''}`;
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function copiarPixRapido() {
+  const pix = config.pix || '';
+  if (!pix) { toast('Nenhuma chave PIX configurada', 'err'); return; }
+  navigator.clipboard.writeText(pix).then(() => {
+    const btn = document.getElementById('pixCopyBtn');
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '✅ Copiado!';
+      btn.style.background = 'rgba(52,211,153,.35)';
+      setTimeout(() => { btn.innerHTML = orig; btn.style.background = 'rgba(52,211,153,.18)'; }, 2000);
+    }
+    toast('✅ Chave PIX copiada!', 'ok');
+  }).catch(() => toast('Erro ao copiar', 'err'));
+}
+
+function enviarPixWhats() {
+  const pix     = config.pix     || '';
+  const pixname = config.pixname || '';
+  if (!pix) { toast('Nenhuma chave PIX configurada', 'err'); return; }
+  const nomeStr = pixname ? ` para *${pixname}*` : '';
+  const msg = encodeURIComponent(`💠 *Chave PIX da rifa ${config.name||''}:*\n\nO pix é \`${pix}\`${nomeStr}.\n\n✅ Confirme seu pagamento e garanta seu(s) número(s)! 🎟️`);
+  window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank');
+}
+
+// ===== GERIR VENDAS =====
+let currentGerirFilter = 'all';
+let _openGerirId = null;
+
+function setGerirFilter(f, btn) {
+  currentGerirFilter = f;
+  document.querySelectorAll('#page-gerir .nf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGerirVendas();
+}
+
+function renderGerirVendas() {
+  const q = (document.getElementById('gerirSearch')?.value || '').toLowerCase().trim();
+  let results = allSales;
+  if (!isAdmin()) results = results.filter(s => s.sellerUid === currentUser?.uid);
+  if (currentGerirFilter === 'paid')     results = results.filter(s => s.payStatus === 'paid');
+  if (currentGerirFilter === 'reserved') results = results.filter(s => s.payStatus !== 'paid');
+  if (q) results = results.filter(s =>
+    (s.buyer||'').toLowerCase().includes(q) ||
+    (s.phone||'').includes(q) ||
+    (s.nums||[]).some(n => n.includes(q))
+  );
+  const el = document.getElementById('gerirResults');
+  if (!el) return;
+  if (!results.length) {
+    el.innerHTML = '<div class="empty-state"><span class="es-icon">⚠️</span><p>Nenhuma venda encontrada</p></div>';
+    return;
+  }
+  el.innerHTML = results.slice(0,100).map(s => {
+    const isOpen = _openGerirId === s.id;
+    const isPaid = s.payStatus === 'paid';
+    const payIcon = s.payMethod === 'Pix' ? '📲' : s.payMethod === 'Dinheiro' ? '💵' : '💳';
+    return `
+    <div class="sale-row" style="padding:0;overflow:hidden;margin-bottom:4px">
+      <div onclick="toggleGerirDrawer('${s.id}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px;cursor:pointer">
+        <div>
+          <div style="font-weight:700;font-size:14px">${s.buyer}</div>
+          <div style="color:var(--text2);font-size:12px;margin-top:2px">
+            ${payIcon} ${s.payMethod} &bull; ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(', ')} &bull; ${new Date(s.date).toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span class="badge badge-${isPaid?'green':'gold'}">${isPaid?'Pago':'Reservado'}</span>
+          <span style="color:var(--text3);font-size:18px;transform:rotate(${isOpen?'180':'0'}deg);transition:.2s">▾</span>
+        </div>
+      </div>
+      <div style="display:${isOpen?'block':'none'};border-top:1px solid var(--border2);background:var(--bg2);padding:16px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.9">
+          <div>👤 <b>${s.buyer}</b></div>
+          <div>📞 ${s.phone}${s.cpf?' | '+s.cpf:''}</div>
+          <div>💳 ${s.payMethod} • ${isPaid?'✅ Pago':'⏳ Reservado'}</div>
+          <div>🔢 Números: ${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).join(', ')}</div>
+          ${s.notes?`<div>📝 ${s.notes}</div>`:''}
+        </div>
+        <div id="editForm-${s.id}" style="display:none;margin-bottom:12px">
+          <div class="form-grid">
+            <div class="fg"><label>Nome do comprador</label><input type="text" id="editName-${s.id}" value="${s.buyer}"></div>
+            <div class="fg"><label>Telefone</label><input type="tel" id="editPhone-${s.id}" value="${s.phone}"></div>
+            <div class="fg"><label>Forma de Pagamento</label>
+              <select id="editMethod-${s.id}">
+                <option${s.payMethod==='Pix'?' selected':''}>Pix</option>
+                <option${s.payMethod==='Dinheiro'?' selected':''}>Dinheiro</option>
+                <option${s.payMethod==='Pagamento Posterior'?' selected':''}>Pagamento Posterior</option>
+              </select>
+            </div>
+            <div class="fg full"><label>Observações</label><input type="text" id="editNotes-${s.id}" value="${s.notes||''}"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-gold" style="font-size:12px;padding:8px 14px" onclick="confirmEditSale('${s.id}')">💾 Salvar</button>
+            <button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="toggleEditForm('${s.id}')">Cancelar</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="toggleEditForm('${s.id}')">✏️ Editar dados</button>
+          ${!isPaid?`<button class="btn btn-gold" style="font-size:12px;padding:8px 14px" onclick="updateSaleStatus('${s.id}','paid')">✅ Marcar como Pago</button>`:''}
+          ${isPaid ?`<button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="updateSaleStatus('${s.id}','reserved')">⏳ Marcar Reservado</button>`:''}
+          <button style="font-size:12px;padding:8px 14px;background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.4);color:#e74c3c;border-radius:var(--radius);font-weight:700;cursor:pointer" onclick="deleteSale('${s.id}')">🗑️ Excluir Venda</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleGerirDrawer(id) {
+  _openGerirId = _openGerirId === id ? null : id;
+  renderGerirVendas();
+}
+
+function toggleEditForm(id) {
+  const f = document.getElementById('editForm-'+id);
+  if (f) f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+async function confirmEditSale(id) {
+  const name   = document.getElementById('editName-'+id)?.value.trim();
+  const phone  = document.getElementById('editPhone-'+id)?.value.trim();
+  const method = document.getElementById('editMethod-'+id)?.value;
+  const notes  = document.getElementById('editNotes-'+id)?.value.trim();
+  if (!name || !phone) { toast('Nome e telefone são obrigatórios','err'); return; }
+  try {
+    await FB.updateDoc(FB.doc(FB.db,'sales',id), { buyer:name, phone, payMethod:method, notes });
+    toast('✅ Dados atualizados!','ok');
+    _openGerirId = id;
+  } catch(e) { toast('Erro: '+e.message,'err'); }
+}
+
+// ===== POPUP PÓS-VENDA =====
+function postSaleWhatsApp() { whatsappReceipt(); }
+
+async function postSaleDownloadArt() {
+  closeModal('postSaleModal');
+  goPage('template');
+  await downloadStoryPNG();
+}
+
+async function postSalePDF() {
+  if (!currentSaleForReceipt) { toast('Nenhum recibo disponível','err'); return; }
+  renderReceipt();
+  await new Promise(r => setTimeout(r, 300));
+  await downloadReceiptPDF();
+}
+
+// ===== TEMPLATE / STORY =====
+
+function getTemplateParams() {
+  const st=getStats();
+  const avNums=Object.entries(numbers).filter(([,v])=>v.status!=='sold'&&v.status!=='reserved').map(([k])=>k).sort((a,b)=>parseInt(a)-parseInt(b));
+  const soNums=Object.entries(numbers).filter(([,v])=>v.status==='sold').map(([k])=>k).sort((a,b)=>parseInt(a)-parseInt(b));
+  const allNums=Object.keys(numbers).sort((a,b)=>parseInt(a)-parseInt(b));
+  const mkGrid=(arr,fg,bg,bd)=>arr.map(n=>`<span style="display:inline-block;margin:1px;padding:2px 5px;background:${bg};color:${fg};border:1px solid ${bd};border-radius:3px;font-size:9px;font-weight:800;font-family:monospace">${n}</span>`).join('');
+  // Grade completa: branco=disponivel, vermelho=vendido (para {{GRADE_NUMEROS}})
+  const mkFullGrid=()=>{
+    const total = config.total || 100;
+    const list = allNums.length > 0 ? allNums : Array.from({length: total}, (_,i) => String(i+1).padStart(2,'0'));
+    return list.map(n=>{
+      const d = numbers[n];
+      const s = d?.status || 'available';
+      let bg = '#ffffff', fg = '#0d2240', bd = '#f8bbd0';
+      if (s === 'sold') { bg = '#e53e3e'; fg = '#ffffff'; bd = '#9b2c2c'; }
+      else if (s === 'reserved') { bg = '#f59e0b'; fg = '#ffffff'; bd = '#b45309'; }
+      const fmt = String(parseInt(n)).padStart(2,'0');
+      return `<div style="aspect-ratio:1.2;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border-radius:4px;border:1px solid ${bd};background:${bg};color:${fg};font-family:'JetBrains Mono',monospace;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,0.04);">${fmt}</div>`;
+    }).join('');
+  };
+  return {
+    '{{NOME_RIFA}}':  config.name || 'Rifa Dia das Crianças',
+    '{{PREMIO}}':     config.prize || '1 Cesta de Dia das Crianças',
+    '{{SORTEIO}}':    config.date ? (config.date.includes('-') ? config.date.split('-')[2]+'/'+config.date.split('-')[1] : config.date) : '12/10',
+    '{{VALOR}}':      (config.price !== undefined && config.price !== null && config.price !== '') ? parseFloat(config.price).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '4,00',
+    '{{TOTAL}}':      String(st.total || 100),
+    '{{VENDIDOS}}':   String(st.sold),
+    '{{DISPONÍVEIS}}':String(st.avail),
+    '{{DISPONIVEL}}': String(st.avail),
+    '{{PROGRESSO}}':  st.total>0?Math.round((st.sold/st.total)*100)+'%':'0%',
+    '{{PIX}}':        config.pix || '13 99720-7363',
+    '{{PIX_NOME}}':   config.pixname || 'Soelaine',
+    '{{ORGANIZADOR}}':config.org || 'UADADEC | Departamento dos Adolescentes',
+    '{{NUMEROS_DISPONIVEIS}}': mkGrid(avNums,'#22c55e','#0f2a1a','#22c55e'),
+    '{{NUMEROS_VENDIDOS}}':    mkGrid(soNums,'#fc8181','#2a0f0f','#e53e3e'),
+    '{{GRADE_NUMEROS}}':       mkFullGrid(),
+  };
+}
+
+function applyParams(html) {
+  const params=getTemplateParams();
+  Object.entries(params).forEach(([k,v])=>{ html=html.split(k).join(v); });
+  return html;
+}
+
+// ===== PREMIUM ART BUILDER =====
+function buildPremiumArtHTML(prize1Src, prize2Src) {
+  // Sanitize: strip any HTML tags from config fields before rendering
+  const esc = s => String(s||'').replace(/<[^>]*>/g,'').replace(/[&"']/g, m=>({'&':'&amp;','"':'&quot;',"'":'&#39;'}[m]));
+  const st = getStats();
+  const totalNums = Math.max(config.total || 120, Object.keys(numbers).length || 0);
+  const occupied = st.sold + st.reserved;
+
+  const price = (config.price !== undefined && config.price !== null && config.price !== '') ? parseFloat(config.price) : 5.00;
+  const priceStr = price > 0 ? price.toLocaleString('pt-BR', {minimumFractionDigits:2}) : '5,00';
+  const pix = esc((config.pix || '13997207363').trim());
+  const pixName = esc((config.pixname || '').trim());
+  const orgStr = esc((config.org || 'Jovens e Adolescentes').trim());
+  const mottoStr = esc((config.motto || 'Em prol departamento').trim());
+  const footerMotto = [mottoStr, orgStr].filter(Boolean).join(' ');
+
+  const basePath = window.location.origin + window.location.pathname.replace(/[^/]*$/,'');
+  const p1Url = prize1Src || (basePath + 'premio1_tacas.jpg');
+  const p2Url = prize2Src || (basePath + 'premio2_marinex.jpg');
+
+  const allNums = (Object.keys(numbers).length > 0)
+    ? Object.keys(numbers).sort((a,b) => parseInt(a) - parseInt(b))
+    : Array.from({length: totalNums}, (_,i) => String(i+1).padStart(2, '0'));
+
+  const rows = Math.max(1, Math.ceil(allNums.length / 10));
+  const cellHeight = rows <= 10 ? 29 : (rows <= 12 ? 25 : Math.max(17, Math.floor((318 - (rows - 1) * 2) / rows)));
+  const cellFontSize = rows <= 10 ? 13.5 : (rows <= 12 ? 12.5 : 10);
+
+  const gridCells = allNums.map(num => {
+    const s = numbers[num]?.status || 'available';
+    let bg = '#ffffff', color = '#0a1c0e', textDec = 'none';
+    if (s === 'sold') {
+      bg = '#dc2626';
+      color = '#ffffff';
+      textDec = 'line-through';
+    } else if (s === 'reserved') {
+      bg = '#f59e0b';
+      color = '#ffffff';
+    }
+    const formattedNum = String(parseInt(num, 10)).padStart(2, '0');
+    return `<div style="display:flex;align-items:center;justify-content:center;height:${cellHeight}px;background:${bg};color:${color};font-size:${cellFontSize}px;font-weight:800;font-family:'Sora',system-ui,sans-serif;border-radius:3px;line-height:1;text-decoration:${textDec};white-space:nowrap;letter-spacing:-0.4px">${formattedNum}</div>`;
+  }).join('');
+
+  return `<div style="width:540px;height:960px;background:linear-gradient(155deg,#b50707 0%,#8f0000 36%,#a30202 68%,#c70c0c 100%);position:relative;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;font-family:'Sora',system-ui,sans-serif;-webkit-font-smoothing:antialiased">
+    <!-- LUZES DE FUNDO (BOKEH SUAVE) -->
+    <div style="position:absolute;top:-50px;left:-40px;width:280px;height:280px;background:radial-gradient(circle,rgba(235,35,25,0.45) 0%,transparent 70%);pointer-events:none;z-index:0"></div>
+    <div style="position:absolute;top:110px;right:-60px;width:300px;height:320px;background:radial-gradient(circle,rgba(220,20,20,0.35) 0%,transparent 70%);pointer-events:none;z-index:0"></div>
+    <div style="position:absolute;bottom:-60px;left:-50px;width:310px;height:280px;background:radial-gradient(circle,rgba(245,45,35,0.55) 0%,transparent 68%);pointer-events:none;z-index:0"></div>
+
+    <!-- LUZINHAS NATALINAS CANTO INFERIOR DIREITO -->
+    <svg viewBox="0 0 180 160" width="180" height="160" style="position:absolute;bottom:0;right:0;pointer-events:none;z-index:2">
+      <defs>
+        <radialGradient id="lglow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#fff4cc" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="#ffd580" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <path d="M 92,0 Q 126,68 180,124" fill="none" stroke="rgba(255,245,225,0.45)" stroke-width="1.2"/>
+      <path d="M 118,0 Q 142,48 180,88" fill="none" stroke="rgba(255,245,225,0.35)" stroke-width="1"/>
+      <path d="M 65,160 Q 110,126 175,92" fill="none" stroke="rgba(255,245,225,0.42)" stroke-width="1.2"/>
+      <circle cx="96" cy="10" r="10" fill="url(#lglow)"/><circle cx="96" cy="10" r="2.2" fill="#fff"/>
+      <circle cx="114" cy="40" r="13" fill="url(#lglow)"/><circle cx="114" cy="40" r="2.8" fill="#fff"/>
+      <circle cx="148" cy="52" r="12" fill="url(#lglow)"/><circle cx="148" cy="52" r="2.5" fill="#fff"/>
+      <circle cx="136" cy="76" r="15" fill="url(#lglow)"/><circle cx="136" cy="76" r="3" fill="#fff"/>
+      <circle cx="166" cy="96" r="12" fill="url(#lglow)"/><circle cx="166" cy="96" r="2.5" fill="#fff"/>
+      <circle cx="146" cy="108" r="16" fill="url(#lglow)"/><circle cx="146" cy="108" r="3.2" fill="#fff"/>
+      <circle cx="114" cy="126" r="14" fill="url(#lglow)"/><circle cx="114" cy="126" r="2.8" fill="#fff"/>
+      <circle cx="84" cy="148" r="11" fill="url(#lglow)"/><circle cx="84" cy="148" r="2.3" fill="#fff"/>
+      <circle cx="168" cy="142" r="11" fill="url(#lglow)"/><circle cx="168" cy="142" r="2.3" fill="#fff"/>
+    </svg>
+
+    <!-- CABEÇALHO / TÍTULO -->
+    <div style="position:relative;z-index:5;padding:24px 24px 0;text-align:center">
+      <div style="display:inline-block;position:relative">
+        <!-- 3 risquinhos topo esquerdo -->
+        <svg viewBox="0 0 42 42" width="38" height="38" style="position:absolute;top:-14px;left:-44px;pointer-events:none">
+          <line x1="28" y1="6" x2="32" y2="20" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="12" y1="14" x2="24" y2="26" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="4" y1="30" x2="18" y2="33" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div style="font-family:'Pacifico',cursive;font-size:40px;font-weight:400;color:#ffffff;line-height:1.15;text-shadow:0 3px 10px rgba(60,0,0,0.3)">
+          Rifa especial
+        </div>
+        <div style="font-family:'Pacifico',cursive;font-size:40px;font-weight:400;color:#ffffff;line-height:1.18;text-shadow:0 3px 10px rgba(60,0,0,0.3);display:inline-block;position:relative">
+          Fim de ano
+          <!-- 2 risquinhos direita inferior -->
+          <svg viewBox="0 0 36 30" width="32" height="26" style="position:absolute;bottom:2px;right:-36px;pointer-events:none">
+            <line x1="4" y1="14" x2="26" y2="7" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+            <line x1="8" y1="24" x2="26" y2="23" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- VITRINE DOS 2 PRÊMIOS -->
+    <div style="position:relative;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 44px 0">
+      <div style="text-align:center">
+        <div style="width:100%;height:192px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
+          <img src="${p1Url}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;display:block" />
+        </div>
+        <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.3;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
+          1° Prêmio: jogo de taças<br>com borda dourada 340ml
+        </div>
+      </div>
+
+      <div style="text-align:center">
+        <div style="width:100%;height:192px;overflow:hidden;background:#eee;box-shadow:0 4px 14px rgba(0,0,0,0.28)">
+          <img src="${p2Url}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;display:block" />
+        </div>
+        <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.3;text-shadow:0 1px 4px rgba(0,0,0,0.35)">
+          2° Prêmio : Assadeira de<br>vidro Marinex 1,3Litros
+        </div>
+      </div>
+    </div>
+
+    <!-- GRADE DE NÚMEROS (01 A 120) -->
+    <div style="position:relative;z-index:5;margin:14px 18px 0">
+      <div style="background:#082b12;border-radius:10px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,0.35)">
+        <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#082b12">
+          ${gridCells}
+        </div>
+      </div>
+
+      <!-- Micro-legenda discreta e contador de disponíveis -->
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 6px 0;color:rgba(255,255,255,0.9);font-size:9px;font-weight:700">
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#ffffff;border-radius:2px;border:1px solid #082b12"></span>Livre</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#dc2626;border-radius:2px;border:1px solid rgba(255,255,255,0.6)"></span>Vendido</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;background:#f59e0b;border-radius:2px;border:1px solid rgba(255,255,255,0.6)"></span>Reservado</span>
+        </div>
+        <div>${occupied}/${allNums.length} cotas (${st.avail} disponíveis)</div>
+      </div>
+    </div>
+
+    <!-- RODAPÉ: FRASE + PREÇO + PIX -->
+    <div style="position:relative;z-index:5;margin-top:auto;padding:0 24px 20px">
+      <div style="font-family:'Great Vibes',cursive;font-size:21px;color:#ffffff;text-align:center;line-height:1.15;margin-bottom:10px;text-shadow:0 2px 6px rgba(0,0,0,0.3)">
+        ${footerMotto}
+      </div>
+
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="transform:rotate(-8deg);text-align:center;line-height:1.0;width:130px;flex-shrink:0;text-shadow:0 2px 8px rgba(60,0,0,0.35)">
+          <div style="font-size:17px;font-weight:900;color:#ffffff;letter-spacing:0.3px">número:</div>
+          <div style="font-size:27px;font-weight:900;color:#ffffff;margin-top:2px">${priceStr}</div>
+        </div>
+
+        <div style="flex:1;padding-left:6px">
+          <div style="font-size:14.5px;font-weight:600;color:#ffffff;letter-spacing:1.1px;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,0.3)">
+            CHAVE PIX: ${pix}
+          </div>
+          ${pixName ? `<div style="font-size:10px;font-weight:600;color:rgba(255,255,255,0.85);margin-top:2px;letter-spacing:0.4px">${pixName}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+
+// Carrega arte premium na página Arte da Rifa — tempo real
+function loadSellerArt() {
+  const inner = document.getElementById('storyInner');
+  if (!inner) return;
+  const artHtml = buildPremiumArtHTML();
+  inner.style.cssText = 'width:540px;height:960px;overflow:hidden;border-radius:16px;position:relative;transform:scale(0.67);transform-origin:top left';
+  inner.innerHTML = artHtml;
+}
+
+// Atualiza todos os previews de arte em tempo real
+function refreshAllArtPreviews() {
+  // Arte na página Arte da Rifa
+  const storyInner = document.getElementById('storyInner');
+  if (storyInner) {
+    storyInner.style.cssText = 'width:540px;height:960px;overflow:hidden;border-radius:16px;position:relative;transform:scale(0.67);transform-origin:top left';
+    storyInner.innerHTML = buildPremiumArtHTML();
+  }
+  // Arte no mini-preview do Dashboard
+  const dashInner = document.getElementById('dashArtInner');
+  if (dashInner) {
+    dashInner.style.cssText = 'width:540px;height:960px;transform:scale(0.5);transform-origin:top left';
+    dashInner.innerHTML = buildPremiumArtHTML();
+  }
+}
+
+async function downloadStoryPNG() {
+  toast('Gerando Arte Premium...', 'info');
+  const basePath = window.location.origin + window.location.pathname.replace(/[^/]*$/,'');
+  const toB64 = async filename => {
+    try {
+      const res = await fetch(basePath + filename);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsDataURL(blob);
+      });
+    } catch(e) { return null; }
+  };
+  const [p1B64, p2B64] = await Promise.all([
+    toB64('premio1_tacas.jpg'),
+    toB64('premio2_marinex.jpg')
+  ]);
+
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch(e) {}
+  }
+
+  const artHtml = buildPremiumArtHTML(p1B64, p2B64);
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:absolute;top:-9999px;left:-9999px;width:540px;height:960px;overflow:hidden;pointer-events:none';
+  wrap.innerHTML = artHtml;
+  document.body.appendChild(wrap);
+  await new Promise(r => setTimeout(r, 600));
+  try {
+    const canvas = await html2canvas(wrap, {
+      scrollX: -window.scrollX, scrollY: -window.scrollY,
+      scale: 2, useCORS: true, allowTaint: true,
+      width: 540, height: 960, windowWidth: 540, windowHeight: 960,
+      backgroundColor: '#8f0000', logging: false
+    });
+    const a = document.createElement('a');
+    const name = (config.name || 'rifa_especial_fim_de_ano').replace(/\s/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+    const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+    a.download = `arte_${name}_${date}.png`;
+    a.href = canvas.toDataURL('image/png', 1.0);
+    a.click();
+    toast('✅ Arte PNG Premium baixada!', 'ok');
+  } catch(e) { toast('Erro ao gerar PNG: ' + e.message, 'err'); }
+  document.body.removeChild(wrap);
+}
+
+
+
+
+// ===== EXPORT MAPA PNG =====
+async function exportMapaPNG() {
+  renderDashboard();
+  toast('Gerando PNG...','info');
+  await new Promise(r=>setTimeout(r,100));
+  const el=document.getElementById('dashGrid');
+  const canvas=await html2canvas(el,{scale:2,backgroundColor:'#080810'});
+  const a=document.createElement('a');
+  a.download='mapa_numeros.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+  toast('Mapa PNG baixado!','ok');
+}
+
+// ===== ADMIN (FIRESTORE) =====
+async function renderAdmin() {
+  if (!isAdmin()) return;
+
+  const today=new Date(); today.setHours(0,0,0,0);
+  const todaySales=allSales.filter(s=>s.date>=today.getTime());
+  const totalNums=allSales.reduce((a,s)=>a+(s.nums||[]).length,0);
+  const revenue=allSales.filter(s=>s.payStatus==='paid').reduce((a,s)=>a+(s.nums||[]).length*(config.price||0),0);
+
+  // Users
+  const usersSnap=await FB.getDocs(FB.collection(FB.db,'users'));
+  const users={};
+  usersSnap.forEach(d=>{ users[d.id]=d.data(); });
+  const sellers=Object.entries(users);
+
+  document.getElementById('adSellers').textContent=sellers.length;
+  document.getElementById('adToday').textContent=todaySales.reduce((a,s)=>a+(s.nums||[]).length,0);
+  document.getElementById('adTotal').textContent=totalNums;
+  document.getElementById('adRevenue').textContent='R$'+revenue.toLocaleString('pt-BR',{minimumFractionDigits:2});
+
+  // Ranking
+  const byUid={};
+  allSales.forEach(s=>{
+    if(!byUid[s.sellerUid]) byUid[s.sellerUid]={name:s.sellerName||'—',count:0,paid:0,res:0};
+    byUid[s.sellerUid].count+=(s.nums||[]).length;
+    if(s.payStatus==='paid') byUid[s.sellerUid].paid+=(s.nums||[]).length*(config.price||0);
+    else byUid[s.sellerUid].res+=(s.nums||[]).length;
+  });
+  const ranked=Object.values(byUid).sort((a,b)=>b.count-a.count);
+  document.getElementById('rankingEl').innerHTML=ranked.length===0?
+    '<div class="empty-state"><span class="es-icon">📊</span><p>Nenhuma venda ainda</p></div>':
+    ranked.map((s,i)=>`
+      <div class="rank-row">
+        <div class="rank-pos ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+        <div>
+          <div style="font-size:14px;font-weight:700">${s.name}</div>
+          <div style="font-size:12px;color:var(--text2)">${s.count} cota(s) • ${s.paid>0?`R$${s.paid.toLocaleString('pt-BR',{minimumFractionDigits:2})} pagos`:'pendente'}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="badge badge-${s.paid>0?'green':'gold'}">${s.count} cotas</div>
+        </div>
+      </div>`).join('');
+
+  // Seller filter
+  const byUidAll={};
+  allSales.forEach(s=>{if(!byUidAll[s.sellerUid])byUidAll[s.sellerUid]=s.sellerName||'—';});
+  document.getElementById('adminSellerFilter').innerHTML=`<option value="">— Todos —</option>`+
+    Object.entries(byUidAll).map(([uid,name])=>`<option value="${uid}">${name}</option>`).join('');
+
+  // Sellers management
+  document.getElementById('adminSellersEl').innerHTML=sellers.map(([uid,u])=>`
+    <div class="seller-card">
+      <div class="sc-info">
+        <div class="name">${u.name} <span class="badge badge-${u.role==='admin'?'gold':'green'}">${u.role==='admin'?'👑 Admin':'👤 Vendedor'}</span></div>
+        <div class="meta">${u.email||''} ${u.phone?'• '+u.phone:''} • ${u.sales||0} cota(s)</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${u.role!=='admin'?`<button class="btn btn-gold btn-sm" onclick="promoteUser('${uid}')">Promover</button>`:''}
+        ${uid!==currentUser?.uid?`<button class="btn btn-red btn-sm" onclick="removeUser('${uid}')">Remover</button>`:''}
+      </div>
+    </div>`).join('');
+
+  renderAdminSales();
+}
+
+function renderAdminSales() {
+  const sellerFilter=document.getElementById('adminSellerFilter')?.value||'';
+  const statusFilter=document.getElementById('adminStatusFilter')?.value||'';
+  const search=(document.getElementById('adminSearch')?.value||'').toLowerCase();
+  let filtered=allSales;
+  if (sellerFilter) filtered=filtered.filter(s=>s.sellerUid===sellerFilter);
+  if (statusFilter) filtered=filtered.filter(s=>s.payStatus===statusFilter);
+  if (search) filtered=filtered.filter(s=>(s.buyer||'').toLowerCase().includes(search)||(s.phone||'').includes(search)||(s.nums||[]).some(n=>n.includes(search)));
+  document.getElementById('adminSalesEl').innerHTML=filtered.slice(0,60).map(s=>`
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;margin-bottom:7px;font-size:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;flex-wrap:wrap">
+        <div style="font-weight:700;font-size:14px">${s.buyer}</div>
+        <span class="badge badge-${s.payStatus==='paid'?'green':'gold'}">${s.payStatus==='paid'?'✅ Pago':'⏳ Reservado'}</span>
+      </div>
+      <div style="color:var(--text2);margin-bottom:4px">${s.phone}${s.cpf?' • '+s.cpf:''} • ${s.payMethod}</div>
+      <div style="color:var(--text3);margin-bottom:6px">👤 ${s.sellerName||'—'} • ${new Date(s.date).toLocaleString('pt-BR')}</div>
+      <div>${(s.nums||[]).sort((a,b)=>parseInt(a)-parseInt(b)).map(n=>`<span style="display:inline-block;background:var(--bg4);color:var(--gold2);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:800;font-family:monospace;margin:1px">${n}</span>`).join('')}</div>
+      ${s.notes?`<div style="color:var(--text2);margin-top:5px;font-style:italic">📝 ${s.notes}</div>`:''}
+    </div>`).join('')||'<div class="empty-state"><span class="es-icon">📋</span><p>Nenhuma venda</p></div>';
+}
+
+async function promoteUser(uid) {
+  if(!confirm('Tornar este usuário administrador?'))return;
+  await FB.updateDoc(FB.doc(FB.db,'users',uid),{role:'admin'});
+  toast('Usuário promovido a admin!','ok');
+  renderAdmin();
+}
+
+async function removeUser(uid) {
+  if(!confirm('Remover este usuário?'))return;
+  await FB.deleteDoc(FB.doc(FB.db,'users',uid));
+  toast('Usuário removido','info');
+  renderAdmin();
+}
+
+// ===== UTILS =====
+function toast(msg,type='') {
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast show'+(type?' '+type:'');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>{el.className='toast';},3200);
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-bg').forEach(el=>el.addEventListener('click',function(e){
+  if(e.target===this)this.classList.remove('open');
+}));
+
+// Release numbers on tab close
+window.addEventListener('beforeunload',()=>{
+  currentSelected.forEach(num=>{
+    try { FB?.updateDoc(FB?.doc(FB?.db,'numbers',num),{status:'available',sellerUid:null,sellerName:null}); }catch(e){}
+  });
+});
+</script>
+
+<!-- ===== FIRESTORE RULES (Cole no Console Firebase → Firestore → Regras) =====
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Users: read if authenticated; create own; update own; admin can update any
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.auth.uid == uid;
+      allow update: if isAuthenticated() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Config (main + template): admins only write, all sellers read
+    match /config/{doc} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Numbers: read all; update own selections; admin full control
+    match /numbers/{num} {
+      allow read: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow create, delete: if isAdmin();
+    }
+
+    // Sales: read own (or admin reads all); create own; admin delete
+    match /sales/{saleId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+  }
+}
+===== FIM DAS REGRAS ===== -->
+</body>
+</html>
